@@ -1,5 +1,5 @@
 // Plays whole games bot-against-bot and checks the rules engine's invariants.
-//   node test/sim.mjs [games] [verbose]
+//   node test/sim.mjs [games] [v|quiet] [easy|hard|expert|mixed]
 import * as E from '../js/engine/engine.js';
 import * as D from '../js/engine/data.js';
 import { CARDS } from '../js/engine/cards.js';
@@ -8,6 +8,8 @@ import { botAction, fallbackAction } from '../js/engine/bot.js';
 
 const games = +process.argv[2] || 40;
 const verbose = process.argv[3] === 'v';
+const difficulty = process.argv[4] || 'hard';
+if (!['easy', 'hard', 'expert', 'mixed'].includes(difficulty)) throw Error('Unknown difficulty');
 let failures = 0;
 const fail = (msg) => { failures++; console.error('FAIL: ' + msg); };
 
@@ -57,7 +59,7 @@ function invariants(state, where) {
 const stats = { years: [], winners: {}, scores: [], actions: 0, types: {} };
 for (let g = 0; g < games; g++) {
   const n = 2 + (g % 4);
-  const players = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'Bot ' + (i + 1), color: D.PLAYER_COLORS[i].id, bot: true }));
+  const players = Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'Bot ' + (i + 1), color: D.PLAYER_COLORS[i].id, bot: true, botDifficulty: difficulty === 'mixed' ? ['easy', 'hard', 'expert'][i % 3] : difficulty }));
   let state = E.createGame({ players, seed: 1000 + g * 37, style: ['lake', 'coast', 'random'][g % 3] });
   let steps = 0;
   try {

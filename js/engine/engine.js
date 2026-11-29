@@ -5,6 +5,7 @@
 import { nextRand, shuffleWith } from './rng.js';
 import { genMap, radiusFor } from './map.js';
 import * as D from './data.js';
+import { normalizeDifficulty } from './difficulty.js';
 import { CARDS, CARD_BY_ID } from './cards.js';
 
 // Saved games from an older set of rules or cards cannot be resumed.
@@ -60,6 +61,7 @@ export function createGame({ players, seed, style = 'random' }) {
       name: pl.name,
       color: pl.color,
       bot: !!pl.bot,
+      botDifficulty: normalizeDifficulty(pl.botDifficulty),
       rf: D.START_RF,
       res: { gold: 0, stone: 0, ore: 0, food: 0, rm: 0, lux: 0 },
       prod: { gold: 0, stone: 0, ore: 0, food: 0, rm: 0, lux: 0 },
