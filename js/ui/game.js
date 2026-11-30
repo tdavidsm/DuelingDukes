@@ -194,6 +194,7 @@ export class GameScreen {
       if (purpose === 'town') return this.ok({ type: 'std', kind: 'town', unit: u.id });
       if (purpose === 'knights') return this.ok({ type: 'std', kind: 'knights', unit: u.id });
       if (purpose === 'donate') return this.ok({ type: 'donate', unit: u.id });
+      if (purpose === 'retire') return u.type === 'knights';
       return false;
     });
   }
@@ -232,6 +233,7 @@ export class GameScreen {
       }
       if (m.type === 'pickUnit' && p.kind === 'unit' && p.highlighted) {
         if (m.purpose === 'donate') return void this.act({ type: 'donate', unit: p.id });
+        if (m.purpose === 'retire') { this.setMode(null); return void this.retireKnight(p.id); }
         return void this.act({ type: 'std', kind: m.purpose, unit: p.id });
       }
       if (m.type === 'unit') {
@@ -260,7 +262,7 @@ export class GameScreen {
       const b = v.bounties[p.id];
       if (b) tip.append(h('div', { class: 'tip-bounty' }, rich(`Bounty for the first settlement here: ${b.n} {${b.res}}`)));
     } else if (p.kind === 'capital') {
-      tip.append(h('b', {}, 'The kingdom’s capital'), h('div', {}, 'Neutral ground. Trade here with a Caravan; donate regiments here.'));
+      tip.append(h('b', {}, 'The kingdom’s capital'), h('div', {}, 'Neutral ground. Trade here with a Caravan; donate Knights here.'));
     } else if (p.kind === 'settlement') {
       const s = v.settlements[p.id];
       const J = this.map.junctions[p.id];
@@ -271,6 +273,12 @@ export class GameScreen {
       tip.append(h('div', {}, 'Produces ', costRow(y2)));
       if (s.church) tip.append(h('div', {}, s.church === 2 ? 'Cathedral' : 'Church'));
       if (J.fortified) tip.append(h('div', {}, 'Fortified by the mountains'));
+    } else if (p.kind === 'castle') {
+      const c = v.castles[p.id];
+      tip.append(h('b', {}, `Castle of ${this.nameOf(c.owner)}`),
+        h('div', {}, 'Produces nothing and cannot be raided. Bars the way to rivals without passage; holds one unit.'),
+        h('div', {}, `Its own duke’s unit inside defends at +${D.CASTLE_DEF}.`),
+        c.owner === v.you ? h('div', {}, 'Bring Settlers here to found a town for free.') : null);
     } else if (p.kind === 'unit') {
       const u = E.unitById(v, p.id);
       if (!u) { tip.classList.add('hidden'); return; }
@@ -423,9 +431,16 @@ export class GameScreen {
     body.append(item('Supply Royal Luxuries', costRow({ lux }), myTurn && this.ok({ type: 'supply' }), myTurn ? this.why({ type: 'supply' }) : 'Not your turn',
       () => this.act({ type: 'supply' }), `Spend ${lux} Luxuries to raise Wealth 1 rank.`));
     const donors = myTurn ? this.unitTargets('donate') : [];
-    body.append(item('Donate Regiment', null, donors.length > 0, myTurn ? 'Needs your Soldiers or Knights at the kingdom’s capital' : 'Not your turn',
+    body.append(item('Donate Knights', null, donors.length > 0, myTurn ? 'Needs your Knights at the kingdom’s capital (Soldiers must be upgraded first)' : 'Not your turn',
       () => (donors.length === 1 ? this.act({ type: 'donate', unit: donors[0].id }) : this.setMode({ type: 'pickUnit', purpose: 'donate' })),
-      'Give Soldiers or Knights at the kingdom’s capital to the king. Raise Power 1 rank.'));
+      `Give Knights at the kingdom’s capital to the king. Raise Power 1 rank and gain ${D.KNIGHT_DONATION_GOLD} Gold.`));
+    const knights = myTurn ? this.unitTargets('retire') : [];
+    const people = E.peopleCards(v, v.you);
+    const retireWhy = !myTurn ? 'Not your turn' : !knights.length ? 'You have no Knights' : !people.length ? 'Needs a card of yours that collects counters, with room for more'
+      : this.me.res.gold < D.RETIRE_COST.gold ? `Needs ${D.RETIRE_COST.gold} Gold` : '';
+    body.append(item('Retire a Knight', costRow(D.RETIRE_COST), !retireWhy, retireWhy,
+      () => (knights.length === 1 ? this.retireKnight(knights[0].id) : this.setMode({ type: 'pickUnit', purpose: 'retire' })),
+      'Take one of your Knights off the board, anywhere it stands. One of your cards that collects counters gains one, of whatever kind it collects.'));
     const tc = E.tradeCost(v, v.you);
     const traders = this.myUnits().filter((u) => u.type === 'caravan' && u.at === v.capital && !u.acted);
     body.append(item('Trade with the Capital', h('span', { class: 'cost-row' }, amount(tc.rm, 'rm'), ' / ', amount(tc.ore, 'ore'), ' / ', amount(tc.gold, 'gold')),
@@ -587,15 +602,22 @@ export class GameScreen {
     const s = v.settlements[u.at];
     if (u.type === 'settlers') {
       const a = { type: 'std', kind: 'town', unit: u.id };
-      btn('Found a town here', a, () => this.act(a), stdPriceTag(v, 'town'));
+      btn('Found a town here', a, () => this.act(a), E.freeTownAt(v, v.you, u.at) ? h('span', { class: 'cost-row' }, 'free: your castle') : stdPriceTag(v, 'town'));
     }
     if (u.type === 'soldiers') {
       const a = { type: 'std', kind: 'knights', unit: u.id };
       btn('Upgrade to Knights', a, () => this.act(a, true), stdPriceTag(v, 'knights'));
     }
-    if (D.UNITS[u.type].str > 0 && u.at === v.capital) {
+    if (u.type === 'knights' && u.at === v.capital) {
       const a = { type: 'donate', unit: u.id };
       btn('Donate to the king', a, () => this.act(a));
+    }
+    if (u.type === 'knights') {
+      const people = E.peopleCards(v, v.you);
+      const reason = !this.myTurn() ? 'Not your turn' : !people.length ? 'Needs a card of yours that collects counters, with room for more'
+        : this.me.res.gold < D.RETIRE_COST.gold ? `Needs ${D.RETIRE_COST.gold} Gold` : v.turn.n >= 2 ? 'You have taken both of your actions' : null;
+      box.append(h('button', { class: 'btn', disabled: !!reason, title: reason || 'Take these Knights off the board; one of your cards that collects counters gains one', dataset: { act: 'retire-a-knight' }, onclick: () => this.retireKnight(u.id) },
+        'Retire a Knight ', costRow(D.RETIRE_COST)));
     }
     if (u.type === 'caravan' && u.at === v.capital) {
       box.append(h('button', { class: 'btn', disabled: u.acted, title: u.acted ? 'This Caravan has already traded this year' : '', onclick: () => this.showTrade() }, 'Trade at the capital'));
@@ -1083,6 +1105,28 @@ export class GameScreen {
     draw();
   }
 
+  // Retiring a Knight: choose which counter-collecting card gains one.
+  retireKnight(unitId) {
+    const v = this.session.view();
+    const ids = E.peopleCards(v, v.you);
+    if (ids.length === 1) { this.act({ type: 'retire', unit: unitId, card: ids[0] }); return; }
+    const me = v.players[v.you];
+    const body = h('div', {}, h('p', { class: 'lead' }, 'Your Knights retire to one of your cards. Which card gains a counter?'));
+    const grid = h('div', { class: 'card-grid' });
+    for (const id of ids) {
+      const t = me.tableau.find((x) => x.id === id);
+      grid.append(cardEl(id, {
+        counters: t.counters,
+        footer: h('div', { class: 'card-use' }, h('button', {
+          class: 'btn primary', dataset: { retire: id },
+          onclick: () => { m.close(); this.act({ type: 'retire', unit: unitId, card: id }); },
+        }, `Add 1 ${D.TOKENS[CARD_BY_ID[id].token].one}`)),
+      }));
+    }
+    body.append(grid);
+    const m = modal({ title: 'Retire a Knight', body, wide: true });
+  }
+
   // Trading for People: choose which of your counter-collecting cards gets them.
   pickPeopleCard(tradeA, after) {
     const v = this.session.view();
@@ -1168,7 +1212,7 @@ export class GameScreen {
   showScores() {
     const v = this.view;
     if (!v.result) return;
-    const cols = [['rf', 'Royal Favor'], ['cards', 'Cards'], ['towns', 'Towns'], ['cities', 'Cities'], ['cathedrals', 'Cathedrals'], ['titles', 'Titles'], ['honors', 'Honors'], ['total', 'Total']];
+    const cols = [['rf', 'Royal Favor'], ['cards', 'Cards'], ['towns', 'Towns'], ['cities', 'Cities'], ['roads', 'Cities on roads'], ['cathedrals', 'Cathedrals'], ['titles', 'Titles'], ['honors', 'Honors'], ['total', 'Total']];
     const table = h('table', { class: 'score-table' },
       h('tr', {}, h('th', {}, ''), h('th', {}, 'Duke'), cols.map((c) => h('th', {}, c[1]))),
       v.result.ranking.map((pid, i) => h('tr', { class: i === 0 ? 'winner' : '' },

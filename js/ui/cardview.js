@@ -163,6 +163,7 @@ function fxIcons(f, card) {
     case 'unit': return g('cf-unit', num('+1'), ic(f[1]));
     case 'roads': return g('', num('+' + f[1]), ic('road'));
     case 'place': return g('', num('+1'), ic(f[1]));
+    case 'castle': return g('', num('+1'), ic('castle'));
     case 'counter': return g('', num(sign(f[1])), ic(tokIcon(card)));
     case 'steal': return g('', h('span', { class: 'cf-rival' }, num('−' + f[2]), ic(f[1])), h('span', { class: 'cf-arrow' }, '➜'), num('+' + f[2]), ic(f[1]));
     case 'harm': return g('', h('span', { class: 'cf-rival' }, num('−' + f[2]), ic(f[1])));

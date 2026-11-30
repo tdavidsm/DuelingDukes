@@ -179,6 +179,110 @@ function openGround(s, avoid = []) {
   eq(E.unusedCardActions(s, me).length, 0, 'a used action is not listed');
 }
 
+// ---- donating, retiring, castles, road-linked cities
+{
+  // only Knights can be donated
+  const s = fresh();
+  const me = turn(s);
+  const so = put(s, me, 'soldiers', s.capital);
+  ok(/Only Knights/.test(E.check(s, me, { type: 'donate', unit: so.id }) || ''), 'Soldiers cannot be donated');
+  const kn = put(s, me, 'knights', s.capital);
+  eq(E.apply(s, me, { type: 'donate', unit: kn.id }), null, 'Knights can be donated');
+  eq(s.tracks.power, 1, 'donating Knights raises Power');
+}
+{
+  // retire a Knight: 2 Gold, a counter on a card that collects People
+  const s = fresh();
+  const me = turn(s);
+  const p = s.players[me];
+  const [far] = openGround(s);
+  const kn = put(s, me, 'knights', far);
+  ok(/collects counters/.test(E.check(s, me, { type: 'retire', unit: kn.id, card: 'x' }) || ''), 'retiring needs a card that collects counters');
+  const holder = CARDS.find((c) => c.token && c.tokenMax === 4);
+  p.tableau.push({ id: holder.id, counters: 1, used: false });
+  const so = put(s, me, 'soldiers', s.capital);
+  ok(E.check(s, me, { type: 'retire', unit: so.id, card: holder.id }) !== null, 'only Knights can retire');
+  const gold = p.res.gold;
+  eq(E.apply(s, me, { type: 'retire', unit: kn.id, card: holder.id }), null, 'retire a Knight anywhere on the board');
+  eq(p.res.gold, gold - D.RETIRE_COST.gold, 'retiring costs 2 Gold');
+  ok(!s.units.some((u) => u.id === kn.id), 'the Knight leaves the board');
+  eq(p.tableau.at(-1).counters, 2, 'the card gains a counter');
+}
+{
+  // cities joined to your own capital by your own roads score 1 more each
+  const s = fresh();
+  const me = turn(s);
+  const map = E.mapOf(s);
+  const home = capitalOf(s, me);
+  // a city two edges away, joined by two of my roads
+  const mid = map.junctions[home].adj.find((j) => map.junctions[j].land && !s.settlements[j] && j !== s.capital);
+  const far = map.junctions[mid].adj.find((j) => j !== home && map.junctions[j].land && !s.settlements[j] && j !== s.capital);
+  s.settlements[far] = { owner: me, type: 'city', church: 0, bonus: null, raided: 0 };
+  const before = E.score(s, me);
+  eq(before.roads, 0, 'an unlinked city scores no road point');
+  s.roads[map.edgeOf(home, mid)] = me;
+  eq(E.score(s, me).roads, 0, 'half a road is not a link');
+  s.roads[map.edgeOf(mid, far)] = me;
+  const after = E.score(s, me);
+  eq(after.roads, D.FP_ROAD_CITY, 'a road-linked city scores a point');
+  eq(after.total, before.total + D.FP_ROAD_CITY, 'and it counts in the total');
+  const other = s.order.find((x) => x !== me);
+  s.roads[map.edgeOf(mid, far)] = other;
+  eq(E.score(s, me).roads, 0, 'a rival’s road does not link your city');
+}
+{
+  // castles: placed by cards, bounties, no production, no raids, block rivals, +2 defence, free town
+  const s = fresh();
+  const me = turn(s);
+  const p = s.players[me];
+  const you = s.order.find((x) => x !== me);
+  const map = E.mapOf(s);
+  for (const id of ['castle_keep', 'fortress', 'royal_garrison', 'holy_order', 'royal_monopoly', 'royal_observatory', 'royal_architect']) {
+    ok(CARDS.find((c) => c.id === id).fx.some((f) => f[0] === 'castle'), `${id} raises a castle`);
+  }
+  p.hand.push('castle_keep');
+  p.res.gold = 50;
+  eq(E.apply(s, me, { type: 'playCard', card: 'castle_keep', pay: { gold: E.cardCost(s, me, 'castle_keep') } }), null, 'play Castle Keep');
+  eq(s.pending[0] && s.pending[0].what, 'castle', 'the card asks for a castle site');
+  const sites = E.pendingChoices(s).junctions;
+  // pick a site beside a bounty if there is one
+  const site = sites.find((j) => map.junctions[j].hexes.some((h) => s.bounties[h])) ?? sites[0];
+  const bounty = map.junctions[site].hexes.map((h) => s.bounties[h]).find(Boolean);
+  const prod = { ...p.prod };
+  const res = { ...p.res };
+  eq(E.apply(s, me, { type: 'resolve', junction: site }), null, 'raise the castle');
+  ok(s.castles[site] && s.castles[site].owner === me, 'the castle stands');
+  eq(JSON.stringify(p.prod), JSON.stringify(prod), 'a castle produces nothing');
+  if (bounty && bounty.res !== 'card') eq(p.res[bounty.res], res[bounty.res] + bounty.n, 'a castle takes the bounty beside it');
+  ok(E.townSiteError(s, site) !== null, 'nobody can found a town on a castle');
+  for (const nb of map.junctions[site].adj) if (map.junctions[nb].land) ok(E.townSiteError(s, nb) !== null, 'nor beside it');
+  // rivals cannot stop in it or pass through it, unless granted passage
+  const nb = map.junctions[site].adj.find((j) => map.junctions[j].land && !s.settlements[j] && j !== s.capital);
+  const raider = put(s, you, 'knights', nb);
+  ok(!E.reach(s, raider).has(site), 'a rival cannot enter the castle');
+  const beyond = map.junctions[site].adj.filter((j) => j !== nb && map.junctions[j].land);
+  const wouldPass = (j) => { const r = E.reach(s, raider).get(j); return r && r.prev === site; };
+  ok(!beyond.some(wouldPass), 'nor pass through it');
+  p.passage[you] = true;
+  ok(!E.reach(s, raider).has(site), 'passage still does not let a rival stop in the castle');
+  p.passage[you] = false;
+  // one unit, its own duke's; it defends at +2 and cannot be raided
+  const guard = put(s, me, 'soldiers', site);
+  eq(E.strength(s, guard, true), D.UNITS.soldiers.str + D.CASTLE_DEF, 'a unit in its own castle defends at +2');
+  eq(E.raidInfo(s, { ...raider, at: site }), null, 'castles cannot be raided');
+  ok(!E.attackTargets(s, raider).includes(guard.id), 'Knights (2) cannot attack Soldiers in a castle (3)');
+  // Settlers in the castle found a town there for free
+  s.units = s.units.filter((u) => u.id !== guard.id && u.id !== raider.id);
+  const settlers = put(s, me, 'settlers', site);
+  const gold = p.res.gold;
+  const stone = p.res.stone;
+  eq(E.apply(s, me, { type: 'std', kind: 'town', unit: settlers.id }), null, 'found a town in the castle');
+  eq(p.res.gold, gold, 'it costs no Gold');
+  eq(p.res.stone, stone, 'and no Stone');
+  eq(s.settlements[site] && s.settlements[site].type, 'town', 'the castle becomes a town');
+  ok(!s.castles[site], 'and is no longer a castle');
+}
+
 // ---- movement
 {
   const s = fresh();

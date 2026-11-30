@@ -18,7 +18,9 @@ export const RESEARCH_DRAW = 4;
 export const START_HAND = 10;
 export const LUX_PER_WEALTH = 8;
 export const DUKE_TRADE_MAX = 5;
-export const KNIGHT_DONATION_GOLD = 5;
+export const KNIGHT_DONATION_GOLD = 5; // only Knights may be donated to the royal army
+export const RETIRE_COST = { gold: 2 };  // retire a Knight: a counter for a card that collects People
+export const CASTLE_DEF = 2;            // added to a unit defending inside its own castle
 export const PLUNDER_GOLD = 2;
 export const SELLABLE = ['stone', 'ore', 'food', 'rm', 'lux'];
 export const SELL_PRICE = 1; // Gold per good sold at market: a poor rate, but always open
@@ -183,6 +185,7 @@ export const HONORS = [
 export const FP_TOWN = 1;
 export const FP_CITY = 2;
 export const FP_CATHEDRAL = 1;
+export const FP_ROAD_CITY = 1; // each of your cities joined to your own capital by your roads
 
 export const PLAYER_COLORS = [
   { id: 'crimson', name: 'Crimson', hex: '#b3261e' },

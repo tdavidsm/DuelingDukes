@@ -45,7 +45,7 @@ const TITLES = {
   ...RES_NAME, ...TAG_NAME, rf: 'Royal Favor', fp: 'Favor Points', power: 'Power', wealth: 'Wealth', culture: 'Culture', event: 'Event',
   'tok-noble': 'Nobles', 'tok-acolyte': 'Acolytes', 'tok-scholar': 'Scholars', 'tok-worker': 'Workers', 'tok-artisan': 'Artisans',
   settlers: 'Settlers', soldiers: 'Soldiers', knights: 'Knights', caravan: 'Caravan', road: 'Road', church: 'Church', cathedral: 'Cathedral',
-  city: 'City', peace: 'King’s Peace', tradetrack: 'Trade Track', march: 'Movement', rival: 'A rival',
+  city: 'City', castle: 'Castle', peace: 'King’s Peace', tradetrack: 'Trade Track', march: 'Movement', rival: 'A rival',
 };
 
 // An icon inside a page: a reference into the shared sprite.

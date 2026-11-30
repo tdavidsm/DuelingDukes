@@ -56,6 +56,7 @@ export function fxText(f, card) {
     case 'protect': return 'King’s Peace: until the end of next year, rivals cannot raid you or target you with cards';
     case 'advanceTrade': return `Every Trade Track marker climbs ${f[1]} step${f[1] > 1 ? 's' : ''}`;
     case 'resetMove': return 'All your units regain their movement for this year';
+    case 'castle': return 'Raise a castle on any free site';
     default: return f[0];
   }
 }

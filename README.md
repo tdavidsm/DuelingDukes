@@ -87,7 +87,9 @@ Material into a Luxury and each city 2; then production arrives.
 | Royal Tribute | 18 Gold | Raise Wealth 1 rank |
 | Establish Trading Post | 10 Gold | See the Trade Track |
 
-**Standard actions.** Move a unit; donate a regiment at the kingdom's capital (Power +1); supply
+**Standard actions.** Move a unit; donate Knights at the kingdom's capital (Power +1, 5 Gold; only
+Knights can be donated); retire a Knight for 2 Gold (one of your counter-collecting cards gains a
+counter); supply
 8 Luxuries (Wealth +1); Patronage for the Arts, 12 Gold and 3 Luxuries (Culture +1); trade with the
 capital; trade with a duke; skirmish; raid; claim a Title;
 fund an Honor; sell cards or goods for 1 Gold each.
@@ -121,7 +123,13 @@ Settlers and Caravans are routed home and you plunder 2 Gold. Soldiers or Knight
 rival's town or city can raid it for goods. Towns and cities never change hands, and duchy capitals
 admit only Caravans.
 
-**Final scoring.** Royal Favor + Favor Points on cards + 1 per town + 2 per city + 1 per cathedral +
+**Castles.** Raised only by the cards Castle Keep, Fortress, Royal Garrison, Holy Order, Royal Monopoly,
+Royal Observatory and Royal Architect, on any free site. A castle takes the bounties beside it but
+produces nothing and cannot be raided; it bars rivals' units (unless you grant passage) and holds one of
+your own, which defends at +2. Your Settlers in your castle found a town there for free.
+
+**Final scoring.** Royal Favor + Favor Points on cards + 1 per town + 2 per city + 1 more per city joined
+to your own capital by your roads + 1 per cathedral +
 5 per Title + Honors (5 to the leader, 2 to the runner-up).
 
 ## Where the design filled gaps in the brief

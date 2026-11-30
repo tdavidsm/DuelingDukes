@@ -311,7 +311,7 @@ Your Caravans can also visit a rival’s capital to swap goods with them.`,
     text: `Now raise one of the kingdom’s tracks:
 - {faith} **Faith**: build a Church, or upgrade one in a city to a Cathedral
 - {wealth} **Wealth**: pay Royal Tribute, or supply Luxuries to the royal household
-- {power} **Power**: march Soldiers or Knights to the kingdom’s capital and donate them
+- {power} **Power**: march Knights to the kingdom’s capital and donate them (upgrade Soldiers to Knights first)
 - {culture} **Culture**: Patronage for the Arts
 
 Try it: click **Build Church**, then click your capital. You gain 1 Royal Favor at once, and with it 1 more Gold every year.`,
@@ -328,8 +328,10 @@ Try it: click **Build Church**, then click your capital. You gain 1 Royal Favor 
 - **Raid:** Soldiers standing in a rival’s town or city carry off goods, once a year per settlement.
 - Duchy capitals are walled. A duke under the King’s Peace cannot be attacked.
 
-War can pay, but every regiment donated at the kingdom’s capital also raises Power.`,
-    hl: ['[data-act="form-regiment"]', '[data-act="donate-regiment"]', '.passage'],
+Only **Knights** can be donated at the kingdom’s capital to raise Power. A Knight can also be **retired** for 2 {gold}, becoming a counter on one of your cards.
+
+Some cards raise a {castle} **castle**: it bars rivals’ way, defends at +2, and your Settlers can found a town in it for free.`,
+    hl: ['[data-act="form-regiment"]', '[data-act="donate-knights"]', '[data-act="retire-a-knight"]', '.passage'],
   },
   {
     chapter: 'The crown', title: 'Titles and Honors',
@@ -379,6 +381,7 @@ Choose and click **Confirm**.`,
 - **Build production early.** Towns on varied land pay every year; raise your best town to a city.
 - **Plan your goods.** Buying missing Stone, Ore or Food with Gold costs 4 to 5 each.
 - **Royal Favor pays twice:** it is points, and it is Gold every year. Raising tracks early pays the longest.
+- **Link your cities by road** to your own capital: each one scores an extra Favor Point at the end.
 - **Watch the tracks.** If you are ahead, push Power, Faith and Wealth to end the game. If you are behind, build up instead.
 - **Use every Charter action** each year, and let your tags turn goods into cards.
 - **Trade where nobody else does.** Neglected rows grow rich.

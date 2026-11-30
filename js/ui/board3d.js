@@ -116,6 +116,65 @@ function settlementModel(type, color, church) {
   return g;
 }
 
+// A castle: dark grey battlements on a rocky mound, to read at a glance as a
+// fortress rather than a capital: round towers with flat, crenellated tops
+// (no roofs), a tall square keep and a gatehouse. Only a thin ring and the
+// banners carry the duke's colour.
+function castleModel(color) {
+  const g = new THREE.Group();
+  const WALL = 0x8d877c;
+  const DARK = 0x6a645a;
+  const ROCK = 0x5d564c;
+  g.add(mesh(cyl(0.42, 0.44, 0.03, 28), mat(color), 0, 0.015, 0));
+  g.add(mesh(cyl(0.36, 0.41, 0.08, 9), mat(ROCK, { roughness: 1 }), 0, 0.07, 0));
+  const b = new THREE.Group();
+  b.position.y = 0.11;
+  const S = 0.22;
+  const wallH = 0.12;
+  const merlons = (w, len, n) => {
+    for (let i = 0; i < n; i++) w.add(mesh(box(0.04, 0.04, 0.07), mat(WALL), -len / 2 + (i + 0.5) * (len / n), wallH + 0.02, 0));
+  };
+  for (const [x, z, rot] of [[0, -S, 0], [0, S, 0], [-S, 0, Math.PI / 2], [S, 0, Math.PI / 2]]) {
+    const w = new THREE.Group();
+    w.add(mesh(box(2 * S, wallH, 0.06), mat(WALL), 0, wallH / 2, 0));
+    merlons(w, 2 * S, 5);
+    w.position.set(x, 0, z);
+    w.rotation.y = rot;
+    b.add(w);
+  }
+  // round towers with battlements instead of roofs
+  for (const [x, z] of [[-S, -S], [S, -S], [-S, S], [S, S]]) {
+    const t = new THREE.Group();
+    t.add(mesh(cyl(0.07, 0.078, 0.22, 12), mat(WALL), 0, 0.11, 0));
+    t.add(mesh(cyl(0.085, 0.085, 0.03, 12), mat(DARK), 0, 0.235, 0));
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      t.add(mesh(box(0.03, 0.035, 0.03), mat(WALL), Math.cos(a) * 0.07, 0.267, Math.sin(a) * 0.07));
+    }
+    t.position.set(x, 0, z);
+    b.add(t);
+  }
+  // the keep, with battlements and the duke's banner
+  b.add(mesh(box(0.19, 0.34, 0.19), mat(0x9d978a), 0, 0.17, -0.02));
+  for (const [x, z] of [[-0.075, -0.095], [0.075, -0.095], [-0.075, 0.055], [0.075, 0.055], [0, -0.095], [0, 0.055], [-0.075, -0.02], [0.075, -0.02]]) {
+    b.add(mesh(box(0.04, 0.045, 0.04), mat(0x9d978a), x, 0.36, z));
+  }
+  const f = flag(color, 0.28);
+  f.position.set(0, 0.34, -0.02);
+  b.add(f);
+  // gatehouse, gate and two small pennants on the front towers
+  b.add(mesh(box(0.13, 0.17, 0.1), mat(DARK), 0, 0.085, S));
+  b.add(mesh(box(0.06, 0.09, 0.012), mat(0x2b1d10), 0, 0.045, S + 0.051));
+  for (const x of [-S, S]) {
+    const pf = flag(color, 0.16);
+    pf.scale.set(0.6, 1, 1);
+    pf.position.set(x, 0.25, S);
+    b.add(pf);
+  }
+  g.add(b);
+  return g;
+}
+
 function kingdomCapitalModel() {
   const g = new THREE.Group();
   const gold = 0xe2b33c;
@@ -526,6 +585,13 @@ export class Board {
       G.settlements.add(m);
       this.objPicks.push(m);
     }
+    for (const j in view.castles || {}) {
+      const m = castleModel(colorOf(view.castles[j].owner));
+      m.position.copy(this.jpos(+j));
+      m.userData.pick = { kind: 'castle', id: +j };
+      G.settlements.add(m);
+      this.objPicks.push(m);
+    }
     // Units keep their meshes between updates so that moves glide.
     const alive = new Set();
     const atCapital = view.units.filter((u) => u.at === view.capital);
@@ -549,7 +615,7 @@ export class Board {
         const ang = (i / Math.max(1, atCapital.length)) * Math.PI * 2 + 0.6;
         p.x += Math.cos(ang) * 0.72;
         p.z += Math.sin(ang) * 0.72;
-      } else if (view.settlements[u.at]) {
+      } else if (view.settlements[u.at] || (view.castles && view.castles[u.at])) {
         p.x -= 0.3;
         p.z += 0.34;
       }

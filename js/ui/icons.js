@@ -331,6 +331,19 @@ function brickRoad() {
 
 const PLACES = {
   road: brickRoad(),
+  // A castle: a squat keep between two round towers, behind a curtain wall with a gate.
+  castle: `
+    <path d="M4 45V30h40v15z" fill="${gv('stone')}" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
+    <path d="M3 31v-4.5h3.2v2.2h2.6v-2.2h3.2v2.2h2.6v-2.2h3.2v2.2h2.6v-2.2h3.2v2.2h2.6v-2.2h3.2v2.2h2.6v-2.2h3.2v2.2h2.6v-2.2H45V31z" fill="${g('stone')}" stroke="${OUT}" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M16 31V13h16v18z" fill="${gv('stone')}" stroke="${OUT}" stroke-width="1.8"/>
+    <path d="M15 14V8.5h3v2.4h2.8V8.5h3.4v2.4H27V8.5h3.4v2.4h0V8.5H33V14z" fill="${g('stone')}" stroke="${OUT}" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M24 8.5V2" stroke="${OUT}" stroke-width="1.4"/><path d="M24 2.4l6 2.3-6 2.3z" fill="${g('red')}" stroke="${OUT}" stroke-width=".8"/>
+    <path d="M5 33V17h8v16z" fill="${g('stone')}" stroke="${OUT}" stroke-width="1.7"/>
+    <path d="M35 33V17h8v16z" fill="${g('stone')}" stroke="${OUT}" stroke-width="1.7"/>
+    <path d="M3.6 18 9 9.5l5.4 8.5zM33.6 18 39 9.5l5.4 8.5z" fill="${g('blue')}" stroke="${OUT}" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M8 23h2v4H8zM38 23h2v4h-2zM22 18h4v5h-4z" fill="${OUT}"/>
+    <path d="M19 45v-7.5a5 5 0 0 1 10 0V45z" fill="${g('wood')}" stroke="${OUT}" stroke-width="1.4"/>
+    <path d="M21 38.5h6M21 41.5h6M24 34v11" stroke="${OUT}" stroke-width=".9" opacity=".7"/>`,
   church: `
     <path d="M8 44V25l10-9 10 9v19z" fill="#f6f1e4" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
     <path d="M6 26 18 14.5 30 26" fill="none" stroke="${g('blue')}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>

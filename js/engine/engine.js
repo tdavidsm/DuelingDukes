@@ -36,6 +36,7 @@ export function createGame({ players, seed, style = 'random' }) {
     candIdx: 0,
     votes: {},
     settlements: {},
+    castles: {},
     roads: {},
     units: [],
     nextUnit: 1,
@@ -126,6 +127,7 @@ export function upgradeState(state) {
   if (state && state.trade) {
     for (const m of D.TRADE_MARKERS) if (!state.trade[m]) state.trade[m] = { pos: D.TRADE_START, traded: false, posts: [] };
   }
+  if (state && !state.castles) state.castles = {};
   return state;
 }
 
@@ -143,6 +145,8 @@ export function count(state, pid, what) {
       return n;
     case 'military':
       return state.units.filter((u) => u.owner === pid && (u.type === 'soldiers' || u.type === 'knights')).length;
+    case 'castles':
+      return Object.values(state.castles || {}).filter((c) => c.owner === pid).length;
     default:
   }
   for (const j in state.settlements) {
@@ -277,6 +281,7 @@ function tokenMoveCheck(state, pid, spec, a) {
 export function placeTargets(state, pid, what) {
   if (what === 'church') return settlementsOf(state, pid).filter((j) => !state.settlements[j].church);
   if (what === 'cathedral') return settlementsOf(state, pid).filter((j) => state.settlements[j].type !== 'town' && state.settlements[j].church < 2);
+  if (what === 'castle') return mapOf(state).junctions.filter((J) => !castleSiteError(state, pid, J.id)).map((J) => J.id);
   const map = mapOf(state);
   return map.junctions.filter((J) => !townSiteError(state, J.id) && J.hexes.some((h) => map.hexes[h].terrain === 'water')).map((J) => J.id);
 }
@@ -285,6 +290,7 @@ const PLACE_LABEL = {
   church: 'Choose one of your towns or cities for the church',
   cathedral: 'Choose one of your cities for the cathedral',
   city: 'Choose a site beside water for the new city',
+  castle: 'Choose a free site for your castle',
 };
 
 function scaleFx(fx, n) {
@@ -395,6 +401,7 @@ function fxError(state, pid, fx) {
   const spend = {};
   for (const f of fx || []) {
     if (f[0] === 'gain' && f[2] < 0) spend[f[1]] = (spend[f[1]] || 0) - f[2];
+    if (f[0] === 'castle' && !placeTargets(state, pid, 'castle').length) return 'There is no free site for a castle';
     if (f[0] === 'place' && !placeTargets(state, pid, f[1]).length) {
       return { church: 'Needs one of your towns or cities without a church', cathedral: 'Needs one of your cities without a cathedral', city: 'There is no free site beside water for a city' }[f[1]];
     }
@@ -426,6 +433,9 @@ export function movesLeft(state, unit) {
 function mayStop(state, unit, j) {
   if (j === state.capital) return true;
   if (state.units.some((u) => u.at === j)) return false;
+  // A castle holds one unit, and only its own duke's.
+  const c = state.castles && state.castles[j];
+  if (c && c.owner !== unit.owner) return false;
   const s = state.settlements[j];
   if (s && s.owner !== unit.owner) {
     if (s.type === 'capital') return unit.type === 'caravan';
@@ -436,6 +446,9 @@ function mayStop(state, unit, j) {
 
 function mayPass(state, unit, j) {
   if (j === state.capital) return true;
+  // Castles bar the way to rivals, unless their duke has granted passage.
+  const c = state.castles && state.castles[j];
+  if (c && c.owner !== unit.owner && !state.players[c.owner].passage[unit.owner]) return false;
   for (const u of state.units) {
     if (u.at === j && u.owner !== unit.owner && !state.players[u.owner].passage[unit.owner]) return false;
   }
@@ -481,7 +494,7 @@ export function roadSpots(state, pid) {
     if (!e.passable || state.roads[e.id] !== undefined) continue;
     let ok = false;
     for (const j of [e.a, e.b]) {
-      const s = state.settlements[j];
+      const s = state.settlements[j] || (state.castles && state.castles[j]);
       if (s && s.owner === pid) ok = true;
       for (const e2 of map.junctions[j].edges) if (state.roads[e2] === pid) ok = true;
     }
@@ -506,10 +519,44 @@ export function townSiteError(state, j) {
   const J = map.junctions[j];
   if (!J || !J.land) return 'Not on land';
   if (j === state.capital || state.settlements[j]) return 'Already settled';
+  if (state.castles && state.castles[j]) return 'A castle stands here';
   for (const nb of J.adj) {
-    if (nb === state.capital || state.settlements[nb]) return 'Too close to another settlement';
+    if (nb === state.capital || state.settlements[nb] || (state.castles && state.castles[nb])) return 'Too close to another settlement or castle';
   }
   return null;
+}
+
+// A castle goes on a free site, as a town would, with no rival unit standing there.
+export function castleSiteError(state, pid, j) {
+  const err = townSiteError(state, j);
+  if (err) return err;
+  if (state.units.some((u) => u.at === j && u.owner !== pid)) return 'A rival unit stands here';
+  return null;
+}
+
+// Settlers standing in their own duke's castle may found a town there for nothing.
+export function freeTownAt(state, pid, j) {
+  const c = state.castles && state.castles[j];
+  return !!c && c.owner === pid;
+}
+
+// Your cities joined to your own duchy capital by an unbroken line of your own roads.
+export function roadLinkedCities(state, pid) {
+  const map = mapOf(state);
+  const home = Object.keys(state.settlements).map(Number).find((j) => state.settlements[j].owner === pid && state.settlements[j].type === 'capital');
+  if (home === undefined) return [];
+  const seen = new Set([home]);
+  const queue = [home];
+  while (queue.length) {
+    const cur = queue.shift();
+    for (const e of map.junctions[cur].edges) {
+      if (state.roads[e] !== pid) continue;
+      const { a, b } = map.edges[e];
+      const nb = a === cur ? b : a;
+      if (!seen.has(nb)) { seen.add(nb); queue.push(nb); }
+    }
+  }
+  return [...seen].filter((j) => state.settlements[j] && state.settlements[j].owner === pid && state.settlements[j].type === 'city');
 }
 
 export function capitalSiteError(state, j) {
@@ -526,7 +573,7 @@ export function capitalSiteError(state, j) {
         if (seen.has(nb)) continue;
         seen.add(nb);
         next.push(nb);
-        if (nb === state.capital || state.settlements[nb]) return 'Too close to another capital';
+        if (nb === state.capital || state.settlements[nb] || (state.castles && state.castles[nb])) return 'Too close to another capital';
       }
     }
     frontier = next;
@@ -595,6 +642,8 @@ export function strength(state, unit, defending) {
   if (defending) {
     const st = state.settlements[unit.at];
     if (st && st.owner === unit.owner) s += 1 + m.def;
+    const c = state.castles && state.castles[unit.at];
+    if (c && c.owner === unit.owner) s += D.CASTLE_DEF;
   }
   return s;
 }
@@ -798,6 +847,7 @@ function runFx(state, pid, fx, ctx) {
       }
       case 'chosen': p.res[ctx.res] += f[1]; break;
       case 'place': state.pending.push({ pid, kind: 'place', what: f[1], label: PLACE_LABEL[f[1]] }); break;
+      case 'castle': state.pending.push({ pid, kind: 'place', what: 'castle', label: PLACE_LABEL.castle }); break;
       case 'protect': p.peaceUntil = state.year + 1; break;
       case 'advanceTrade':
         for (const m of D.TRADE_MARKERS) state.trade[m].pos = Math.min(D.TRADE_STEPS - 1, state.trade[m].pos + f[1]);
@@ -850,7 +900,12 @@ function placeSettlement(state, pid, j, type) {
   const J = map.junctions[j];
   state.settlements[j] = { owner: pid, type, church: 0, bonus: null, raided: 0 };
   for (const r in J.yields) p.prod[r] += J.yields[r];
-  for (const h of J.hexes) {
+  claimBounties(state, pid, j);
+}
+
+function claimBounties(state, pid, j) {
+  const p = state.players[pid];
+  for (const h of mapOf(state).junctions[j].hexes) {
     const b = state.bounties[h];
     if (!b) continue;
     if (b.res === 'card') p.hand.push(...drawFromDeck(state, b.n));
@@ -858,6 +913,15 @@ function placeSettlement(state, pid, j, type) {
     log(state, `${p.name} claims a bounty: ${b.n} ${D.RES_NAME[b.res]}.`, pid);
     delete state.bounties[h];
   }
+}
+
+// A castle: takes the bounties beside it, but produces nothing and cannot be raided.
+function placeCastle(state, pid, j) {
+  state.castles[j] = { owner: pid };
+  // Rival Caravans or Settlers caught on the site go home.
+  for (const u of unitsAt(state, j)) if (u.owner !== pid) rout(state, u);
+  log(state, `${state.players[pid].name} raises a castle.`, pid);
+  claimBounties(state, pid, j);
 }
 
 // ---------------------------------------------------------------- actions
@@ -994,7 +1058,9 @@ const H = {
       }
       if (dry) return null;
       state.pending.shift();
-      if (pd.what === 'city') {
+      if (pd.what === 'castle') {
+        placeCastle(state, p.id, a.junction);
+      } else if (pd.what === 'city') {
         placeSettlement(state, p.id, a.junction, 'city');
         state.settlements[a.junction].bonus = bonus;
         p.prod[bonus] += 2;
@@ -1169,7 +1235,10 @@ const H = {
     const kind = a.kind;
     if (!D.STD[kind]) return 'Unknown improvement';
     const map = mapOf(state);
-    const pay = stdPayment(state, p.id, kind);
+    const unitHere = a.unit !== undefined ? unitById(state, a.unit) : null;
+    // Settlers in their own castle found a town there for nothing.
+    const freeTown = kind === 'town' && unitHere && unitHere.owner === p.id && unitHere.type === 'settlers' && freeTownAt(state, p.id, unitHere.at);
+    const pay = freeTown ? {} : stdPayment(state, p.id, kind);
     const unit = a.unit !== undefined ? unitById(state, a.unit) : null;
     const s = a.junction !== undefined ? state.settlements[a.junction] : null;
     let err = null;
@@ -1182,7 +1251,7 @@ const H = {
         break;
       case 'town':
         if (!unit || unit.owner !== p.id || unit.type !== 'settlers') err = 'Choose one of your Settlers';
-        else err = townSiteError(state, unit.at);
+        else if (!freeTown) err = townSiteError(state, unit.at);
         break;
       case 'city':
         if (!s || s.owner !== p.id || s.type !== 'town') err = 'Choose one of your towns';
@@ -1231,8 +1300,9 @@ const H = {
       case 'town': {
         const j = unit.at;
         state.units = state.units.filter((u) => u.id !== unit.id);
+        if (freeTown) delete state.castles[j];
         placeSettlement(state, p.id, j, 'town');
-        log(state, `${p.name} founds a town (${paid}).`, p.id);
+        log(state, freeTown ? `${p.name} founds a town in their castle, at no cost.` : `${p.name} founds a town (${paid}).`, p.id);
         updateConnections(state);
         fire(state, { when: 'foundTown', pid: p.id });
         break;
@@ -1280,7 +1350,7 @@ const H = {
 
   donate(state, p, a, dry) {
     const unit = unitById(state, a.unit);
-    if (!unit || unit.owner !== p.id || D.UNITS[unit.type].str === 0) return 'Choose one of your Soldiers or Knights';
+    if (!unit || unit.owner !== p.id || unit.type !== 'knights') return unit && unit.owner === p.id && unit.type === 'soldiers' ? 'Only Knights can be donated: upgrade these Soldiers first' : 'Choose one of your Knights';
     if (unit.at !== state.capital) return 'The regiment must be at the kingdom’s capital';
     if (state.tracks.power >= D.TRACKS.power.max) return 'Power is already at its height';
     if (dry) return null;
@@ -1289,6 +1359,24 @@ const H = {
     log(state, `${p.name} donates ${D.UNITS[unit.type].name} to the royal army.`, p.id);
     if (unit.type === 'knights') p.res.gold += D.KNIGHT_DONATION_GOLD;
     raise(state, p.id, 'power', 1);
+    return null;
+  },
+
+  // Retire a Knight: the unit leaves the board, and one of your cards that
+  // collects counters gains one (a Noble, Worker, Scholar... as the card collects).
+  retire(state, p, a, dry) {
+    const unit = unitById(state, a.unit);
+    if (!unit || unit.owner !== p.id || unit.type !== 'knights') return 'Choose one of your Knights';
+    if (!peopleCards(state, p.id).length) return 'Needs a card of yours that collects counters and has room for more';
+    if (!peopleCards(state, p.id).includes(a.card)) return 'Choose one of your cards that collects counters';
+    if (p.res.gold < D.RETIRE_COST.gold) return `Needs ${D.RETIRE_COST.gold} Gold`;
+    if (dry) return null;
+    p.res.gold -= D.RETIRE_COST.gold;
+    state.units = state.units.filter((u) => u.id !== unit.id);
+    const t = p.tableau.find((x) => x.id === a.card);
+    const card = CARD_BY_ID[a.card];
+    t.counters = (t.counters || 0) + 1;
+    log(state, `${p.name} retires a company of Knights, who join ${card.name} as a ${D.TOKENS[card.token].one}.`, p.id);
     return null;
   },
 
@@ -1616,14 +1704,15 @@ export function honorStandings(state, id) {
 
 export function score(state, pid) {
   const p = state.players[pid];
-  const out = { rf: p.rf, cards: 0, towns: 0, cities: 0, cathedrals: 0, titles: 0, honors: 0 };
+  const out = { rf: p.rf, cards: 0, towns: 0, cities: 0, roads: 0, cathedrals: 0, titles: 0, honors: 0 };
   for (const t of p.tableau) out.cards += cardFp(state, pid, t);
   out.towns = count(state, pid, 'towns') * D.FP_TOWN;
   out.cities = count(state, pid, 'cities') * D.FP_CITY;
+  out.roads = roadLinkedCities(state, pid).length * D.FP_ROAD_CITY;
   out.cathedrals = count(state, pid, 'cathedrals') * D.FP_CATHEDRAL;
   out.titles = state.titles.filter((t) => t.pid === pid).length * D.TITLE_FP;
   for (const h of state.honors) out.honors += honorStandings(state, h.id).fp[pid] || 0;
-  out.total = out.rf + out.cards + out.towns + out.cities + out.cathedrals + out.titles + out.honors;
+  out.total = out.rf + out.cards + out.towns + out.cities + out.roads + out.cathedrals + out.titles + out.honors;
   return out;
 }
 

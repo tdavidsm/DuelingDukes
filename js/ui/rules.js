@@ -66,7 +66,8 @@ Counters on the cards of a duke under the King’s Peace cannot be taken. Cards 
 <h3>Standard actions</h3>
 <ul>
 <li><b>Move a unit</b> along edges. Settlers and Soldiers move 2 edges a year, Caravans 3, Knights 4. <b>Edges with a road are free</b>, whoever built it. Movement may be split over several actions.</li>
-<li><b>Donate a regiment</b>: remove your Soldiers or Knights at the kingdom’s capital to raise Power 1 rank (Knights also earn ${D.KNIGHT_DONATION_GOLD}${ic('gold')}).</li>
+<li><b>Donate Knights</b>: remove your Knights at the kingdom’s capital to raise Power 1 rank and earn ${D.KNIGHT_DONATION_GOLD}${ic('gold')}. <b>Only Knights can be donated</b>: upgrade Soldiers to Knights first.</li>
+<li><b>Retire a Knight</b>: pay ${D.RETIRE_COST.gold}${ic('gold')} to take one of your Knights off the board, wherever it stands. One of your cards that collects counters gains one, of whatever kind it collects (Nobles, Acolytes, Scholars, Workers or Artisans).</li>
 <li><b>Patronage for the Arts</b>: spend ${D.PATRONAGE_COST.gold}${ic('gold')} and ${D.PATRONAGE_COST.lux}${ic('lux')} to raise Culture 1 rank.</li>
 <li><b>Supply Royal Luxuries</b>: spend ${D.LUX_PER_WEALTH}${ic('lux')} to raise Wealth 1 rank.</li>
 <li><b>Trade with the capital</b> (your Caravan must be there; it stays): pay ${D.TRADE_COST.rm}${ic('rm')}, ${D.TRADE_COST.ore}${ic('ore')} or ${D.TRADE_COST.gold}${ic('gold')} and collect from the Trade Track. One trade per Caravan per year.</li>
@@ -99,6 +100,17 @@ Each item is 1 good, or 2${ic('gold')}. A settlement can be raided once a year. 
 <li>A rival Caravan in your town does not stop you recruiting there (it is sent home); rival soldiers do.</li>
 </ul>
 
+<h3>Castles</h3>
+<p>${ic('castle')} Castles are raised only by playing certain cards (Castle Keep, Fortress, Royal Garrison, Holy Order, Royal Monopoly, Royal Observatory and Royal Architect),
+on any free site where a town could be founded.</p>
+<ul>
+<li>A castle takes the <b>bounties</b> beside it, as a new settlement would, but it <b>produces nothing</b> and <b>cannot be raided</b>.</li>
+<li>It <b>bars the way to rivals</b>: their units may not stop in it, nor pass through it unless you grant them passage. It holds one unit, always its own duke’s.</li>
+<li>Your unit inside your own castle defends at <b>+${D.CASTLE_DEF}</b> strength.</li>
+<li>Your roads may be built from your castles.</li>
+<li>Move your <b>Settlers</b> into your own castle and you may <b>found a town there for free</b>: the castle becomes the town.</li>
+</ul>
+
 <h3>Roads</h3>
 <p>Whenever your road network links one more settlement (yours, a rival’s, or the kingdom’s capital) to another, you gain +1 ${ic('gold')} production.</p>
 
@@ -107,7 +119,7 @@ Each item is 1 good, or 2${ic('gold')}. A settlement can be raided once a year. 
 <p><b>Honors</b>: any duke may fund an honor (${D.HONOR_COSTS.join(', then ')}${ic('gold')}; three in all). At the end, the leader in that field scores ${D.HONOR_FP[0]}${ic('fp')} and the runner-up ${D.HONOR_FP[1]}${ic('fp')} (no runner-up with two dukes).</p>
 
 <h3>Final scoring</h3>
-<p>Royal Favor + Favor Points on cards (including those earned by counters) + ${D.FP_TOWN} per town + ${D.FP_CITY} per city (your capital included) + ${D.FP_CATHEDRAL} per cathedral + Titles + Honors. Ties go to the richer duke.</p>
+<p>Royal Favor + Favor Points on cards (including those earned by counters) + ${D.FP_TOWN} per town + ${D.FP_CITY} per city (your capital included) + ${D.FP_ROAD_CITY} more for each of your cities joined to your own duchy capital by an unbroken line of your own roads + ${D.FP_CATHEDRAL} per cathedral + Titles + Honors. Ties go to the richer duke.</p>
 
 <h3>Controls</h3>
 <p>Drag to slide the map, right-drag (or two fingers) to turn it, scroll or pinch to zoom. Click one of your units to move or use it.</p>
