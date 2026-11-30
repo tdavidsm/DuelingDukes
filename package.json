@@ -6,7 +6,9 @@
   "private": true,
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "test": "node test/rules.mjs && node test/sim.mjs 60"
+    "test": "node test/rules.mjs && node test/bot.mjs && node test/difficulty.mjs && node test/expert.mjs && node test/sim.mjs 60 && node test/sim.mjs 60 quiet expert && node test/sim.mjs 24 quiet mixed",
+    "benchmark": "node test/benchmark.mjs",
+    "benchmark:expert": "node test/benchmark-expert.mjs"
   },
   "license": "MIT"
 }

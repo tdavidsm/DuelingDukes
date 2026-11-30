@@ -11,6 +11,7 @@
 import * as E from './engine/engine.js';
 import { botAction, fallbackAction } from './engine/bot.js';
 import { PLAYER_COLORS } from './engine/data.js';
+import { DEFAULT_DIFFICULTY, normalizeDifficulty } from './engine/difficulty.js';
 import { hashSeed } from './engine/rng.js';
 
 const PEER_PREFIX = 'dueling-dukes-v1-';
@@ -68,6 +69,7 @@ export class HostSession extends Emitter {
     this.status = online ? 'connecting' : 'local';
     this.error = null;
     this.style = 'random';
+    this.difficulty = DEFAULT_DIFFICULTY;
     this.state = null;
     this.seats = [{ pid: 'p0', name, kind: 'host', color: PLAYER_COLORS[0].id, connected: true }];
     this.tokens = {}; // token -> pid
@@ -97,6 +99,7 @@ export class HostSession extends Emitter {
     s.online = data.online;
     s.code = data.code;
     s.style = data.style;
+    s.difficulty = normalizeDifficulty(data.difficulty);
     s.seats = data.seats.map((x) => ({ ...x, connected: x.kind !== 'remote' }));
     s.tokens = data.tokens;
     s.state = E.upgradeState(data.state);
@@ -112,7 +115,7 @@ export class HostSession extends Emitter {
     if (!this.state || this.tutorial) return; // a tutorial never replaces a saved game
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        code: this.code, online: this.online, style: this.style, seats: this.seats, tokens: this.tokens, state: this.state, at: Date.now(),
+        code: this.code, online: this.online, style: this.style, difficulty: this.difficulty, seats: this.seats, tokens: this.tokens, state: this.state, at: Date.now(),
       }));
     } catch { /* storage full or unavailable: the game simply is not resumable */ }
   }
@@ -251,6 +254,12 @@ export class HostSession extends Emitter {
     this.broadcast();
   }
 
+  setDifficulty(difficulty) {
+    if (this.state) return;
+    this.difficulty = normalizeDifficulty(difficulty);
+    this.broadcast();
+  }
+
   setStyle(style) { this.style = style; this.broadcast(); }
 
   setAutopilot(pid, on) {
@@ -265,7 +274,7 @@ export class HostSession extends Emitter {
     if (this.state || this.seats.length < 2) return;
     const seed = fixedSeed !== undefined ? fixedSeed : hashSeed((this.code || 'local') + Date.now() + Math.random());
     this.state = E.createGame({
-      players: this.seats.map((s) => ({ id: s.pid, name: s.name, color: s.color, bot: s.kind === 'bot' })),
+      players: this.seats.map((s) => ({ id: s.pid, name: s.name, color: s.color, bot: s.kind === 'bot', botDifficulty: this.difficulty })),
       seed,
       style: this.style,
     });
@@ -340,7 +349,7 @@ export class HostSession extends Emitter {
 
   lobby() {
     return {
-      code: this.code, online: this.online, style: this.style, started: !!this.state,
+      code: this.code, online: this.online, style: this.style, difficulty: this.difficulty, started: !!this.state,
       seats: this.seats.map((s) => ({ pid: s.pid, name: s.name, kind: s.kind, color: s.color, connected: s.connected, autopilot: !!s.autopilot })),
     };
   }

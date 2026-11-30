@@ -25,6 +25,7 @@ export function markTutorialOffered() {
 export function createTutorialSession(name) {
   const s = new HostSession({ name, online: false });
   s.tutorial = true;
+  s.setDifficulty('easy');
   s.setStyle('lake');
   s.addBot();
   s.botOverride = (state, pid) => (s.teaching ? patientRival(state, pid) : null);

@@ -5,6 +5,7 @@ import { GameScreen } from './game.js';
 import { h, clear, toast, modal, icon } from './dom.js';
 import { rulesHtml } from './rules.js';
 import { PLAYER_COLORS } from '../engine/data.js';
+import { DIFFICULTIES, normalizeDifficulty } from '../engine/difficulty.js';
 import { STATE_VERSION } from '../engine/engine.js';
 import { loadArt } from './cardview.js';
 import { Coach, createTutorialSession, startTutorialGame, tutorialOffered, markTutorialOffered } from './tutorial.js';
@@ -188,7 +189,7 @@ function renderLobby() {
   const seats = h('div', { class: 'seats' });
   for (const seat of lobby.seats) {
     const mine = seat.pid === s.seat;
-    const kind = { host: 'Host', remote: seat.connected ? 'Online' : 'Away', bot: 'Computer', local: 'On this device' }[seat.kind];
+    const kind = { host: 'Host', remote: seat.connected ? 'Online' : 'Away', bot: 'Computer · ' + DIFFICULTIES.find(d => d.id === normalizeDifficulty(lobby.difficulty)).name, local: 'On this device' }[seat.kind];
     seats.append(h('div', { class: 'seat', style: { '--pc': COLOR[seat.color] } },
       h('span', { class: 'banner' }),
       h('b', {}, seat.name), mine && s.online ? h('span', { class: 'muted' }, ' (you)') : null,
@@ -207,6 +208,27 @@ function renderLobby() {
         const n = prompt('Name of the duke sharing this device:', 'Duke ' + (lobby.seats.length + 1));
         if (n !== null) s.addLocal(n.trim().slice(0, 20));
       } }, 'Add a duke on this device')));
+    const selectedDifficulty = DIFFICULTIES.findIndex(d => d.id === normalizeDifficulty(lobby.difficulty));
+    const difficultyName = h('strong', { id: 'difficulty-name' }, DIFFICULTIES[selectedDifficulty].name);
+    const difficultyDescription = h('p', { class: 'fine', id: 'difficulty-description' }, DIFFICULTIES[selectedDifficulty].description);
+    const difficulty = h('input', { id: 'ai-difficulty', type: 'range', min: 0, max: DIFFICULTIES.length - 1,
+      step: 1, value: selectedDifficulty, 'aria-label': 'Computer difficulty',
+      'aria-valuetext': DIFFICULTIES[selectedDifficulty].name,
+      'aria-describedby': 'difficulty-description',
+      oninput: (event) => {
+        const level = DIFFICULTIES[+event.target.value];
+        difficultyName.textContent = level.name;
+        difficultyDescription.textContent = level.description;
+        event.target.setAttribute('aria-valuetext', level.name);
+      },
+      onchange: (event) => s.setDifficulty(DIFFICULTIES[+event.target.value].id),
+    });
+    box.append(h('div', { class: 'difficulty-control' },
+      h('label', { class: 'label', for: 'ai-difficulty' }, 'Computer difficulty: ', difficultyName),
+      difficulty,
+      h('div', { class: 'difficulty-labels', 'aria-hidden': 'true' }, DIFFICULTIES.map(d => h('span', {}, d.name))),
+      difficultyDescription,
+      h('p', { class: 'fine' }, 'Applies to all computer dukes at this table. Every difficulty follows the same rules.')));
     const style = h('select', { class: 'field', id: 'map-style', onchange: () => s.setStyle(style.value) },
       [['random', 'Surprise me'], ['lake', 'Lakeland: a lake at the heart of the kingdom'], ['coast', 'Coastal: one side of the realm is open sea']].map(([v, t]) =>
         h('option', { value: v, selected: lobby.style === v }, t)));

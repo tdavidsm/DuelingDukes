@@ -250,3 +250,82 @@ tutorial (`tutorial.mjs`, add `phone` for a phone-sized screen), the card layout
 (`layout-editor.mjs`), and two browsers playing online. They need [Playwright](https://playwright.dev/) and the local server above;
 `online.mjs` also needs a local PeerJS broker (`npx peerjs --port 9000 --path / -H 127.0.0.1`).
 Each takes a folder for screenshots, for example `node test/browser/online.mjs /tmp/shots`.
+
+## Computer duke strategy
+
+Computer dukes plan raids against reachable, profitable targets, avoid strong nearby
+defenders, and upgrade regiments when knights open better opportunities. While Power
+is unfinished, only one regiment is assigned to raids; the others can march to the king.
+
+Caravans compare available capital trades and exchanges at rival capitals using
+stockpile-sensitive resource values. Duke trades include the cost of losing the caravan
+and the value handed to the rival. The AI claims available titles before other spending,
+works toward nearby military, road, city and church titles while retaining the claim fee,
+and funds honors when it has a clear lead and can afford the actual funding price.
+
+Run `npm test` for rule checks, strategic AI scenarios, and 60 complete simulated games.
+The AI uses deterministic heuristics, not an exhaustive search or a guarantee of optimal play.
+
+### AI strength benchmark
+
+The improved AI won **90 of 100** fresh head-to-head games against the original
+AI from commit `88f84879f32c4921e885b302670395531d03b9c0`, with 1 tie and 9 losses.
+Ties count as non-wins. The test uses 50 paired seeds, swaps the AI seats for
+each pair, and cycles lake, coast and random maps. These seeds were separate
+from the 24 development games used to evaluate the strategy changes.
+This measured result is not a guarantee for every seed or multiplayer table.
+
+```bash
+npm run benchmark                    # reproduce the 100-game benchmark
+node test/benchmark.mjs 100 61000     # try a different seed range
+```
+
+The original opponent is frozen in `test/fixtures/original-bot.txt` and checked
+by SHA-256. The benchmark exits unsuccessfully for illegal moves, unfinished
+games, or a strict win rate below 90%. It reports each game's scores and
+aggregates by map. Neither AI gets different resources or rules.
+
+Beyond raids, trading and prestige, the AI now expands its production earlier,
+chooses its starting house, values recurring card actions and passive effects,
+accounts for surplus goods when paying for cards, and estimates the remaining
+years from the slowest mandatory track instead of including Culture.
+
+## Choosing computer difficulty
+
+Before **Begin the game**, use the **Computer difficulty** meter in the lobby.
+It applies to every computer duke at the table, including online tables:
+
+| Level | Opponent |
+| --- | --- |
+| Apprentice | The original AI, preserved in `js/engine/bot-easy.js`. |
+| Duke | The previous improved AI that won 90/100 games against the original, preserved in `js/engine/bot-hard.js`. |
+| Grandmaster | The newest AI, in `js/engine/bot-expert.js`. |
+
+The selection is saved with the game and survives resuming. Existing saves
+without a difficulty continue with Duke. Tutorials use Apprentice after the
+scripted teaching phase. The default for new tables is Duke. All difficulties
+use identical rules, starting resources and visible information.
+
+Grandmaster won **91/100** fresh head-to-head games against Duke (no ties).
+The test used 50 paired seeds starting at 281000, swapping seats in each pair
+and cycling lake, coast and random maps. These seeds were separate from the
+development sets. This benchmark is a measured result, not a guarantee of
+winning 90% of every future seed or multiplayer table.
+
+Grandmaster balances production against stockpiles, considers house production
+when placing its capital, recruits settlers nearer their destinations, grows
+a larger duchy, establishes reusable caravans earlier, seeks scoring cards
+through trade, and weighs counter abilities against their resource and point
+costs. It retains purposeful raiding, title pursuit and honor funding.
+
+```bash
+npm run benchmark:expert                 # Grandmaster versus frozen Duke
+node test/benchmark-expert.mjs 100 381000 # an independent seed range
+npm run benchmark                        # Duke versus the original AI
+npm test                                 # rules, strategy, saves, all difficulties
+```
+
+`test/fixtures/ai-versions.json` records SHA-256 fingerprints of both preserved
+opponents. Tests reject accidental edits to either one. The expert benchmark
+uses the same difficulty dispatcher as the actual game and fails on illegal
+moves, games that fail to finish, or a strict win rate below 90%.
