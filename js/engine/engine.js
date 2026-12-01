@@ -316,7 +316,7 @@ function tokenMoveCheck(state, pid, spec, a) {
   const types = spec.from || [spec.type];
   if (!from || !types.includes(from.card.token) || !(from.t.counters > 0)) return 'Choose a card to take a counter from';
   if (a.from === a.to) return 'Choose two different cards';
-  if (from.pid !== pid && isProtected(state, from.pid)) return `${state.players[from.pid].name} is under the King’s protection`;
+  if (from.pid !== pid && isProtected(state, from.pid)) return `${state.players[from.pid].name} is under Royal Protection`;
   return { from, to };
 }
 
@@ -724,7 +724,7 @@ export function raidInfo(state, unit) {
   let error = null;
   if (unit.acted) error = 'This unit has already fought this year';
   else if (s.raided === state.year) error = 'Already raided this year';
-  else if (isProtected(state, s.owner)) error = 'Under the King’s protection';
+  else if (isProtected(state, s.owner)) error = 'Under Royal Protection';
   else if (mods(state, s.owner).raidImmune) error = 'Protected by Town Walls';
   else if (points < 1) error = 'Too well defended for this unit';
   return { victim: s.owner, points: Math.max(0, points), error };
@@ -901,8 +901,9 @@ function rout(state, unit) {
 
 function pushAddToken(state, pid, type, n, not) {
   const many = type === 'any' ? 'counters' : D.TOKENS[type].many;
+  const one = type === 'any' ? 'a counter' : (/^[aeiou]/i.test(D.TOKENS[type].one) ? 'an ' : 'a ') + D.TOKENS[type].one;
   state.pending.push({ pid, kind: 'token', token: type, n, not,
-    label: n > 1 ? `Add ${n} ${type === 'any' ? 'counters' : many} to a card that collects ${many}` : `Add ${type === 'any' ? 'a counter' : `a ${D.TOKENS[type].one}`} to a card that collects ${many}` });
+    label: n > 1 ? `Add ${n} ${type === 'any' ? 'counters' : many} to a card that collects ${many}` : `Add ${one} to a card that collects ${many}` });
 }
 
 // The rival whose cards a counter-moving effect may take from: your own, or a
@@ -1330,7 +1331,7 @@ const H = {
       state.pending.shift();
       const f = findCard(state, a.card);
       const k = addCounters(state, f.pid, f.t, pd.n || 1);
-      log(state, `${p.name} adds ${k} ${D.tokenWord(f.card.token, k)} to ${state.players[f.pid].name}’s ${f.card.name}.`, p.id);
+      log(state, `${p.name} adds ${k === 1 ? (/^[aeiou]/i.test(D.TOKENS[f.card.token].one) ? 'an' : 'a') : k} ${D.tokenWord(f.card.token, k)} to ${state.players[f.pid].name}’s ${f.card.name}.`, p.id);
       // any that did not fit may go on another card
       if ((pd.n || 1) > k) state.pending.unshift({ ...pd, n: pd.n - k, label: pd.label.replace(/\d+/, String(pd.n - k)) });
     } else if (pd.kind === 'moveToken') {

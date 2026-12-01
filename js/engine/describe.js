@@ -204,7 +204,7 @@ export function onTokenText(card) {
 
 function addTokenText(type, n, other) {
   const T = type === 'any' ? null : D.TOKENS[type];
-  const what = T ? (n > 1 ? `${n} ${T.many}` : `a ${T.one}`) : (n > 1 ? `${n} People` : 'a Person');
+  const what = T ? (n > 1 ? `${n} ${T.many}` : an(T.one)) : (n > 1 ? `${n} People` : 'a Person');
   return `Add ${what} to ${other ? 'another' : 'a'} card that collects ${T ? T.many : 'them'}`;
 }
 const WHAT = { roads: ['road', 'roads'], settlements: ['town or city', 'towns or cities'], cities: ['city', 'cities'], towns: ['town', 'towns'], churches: ['church', 'churches'], coastal: ['town or city beside water', 'towns or cities beside water'] };

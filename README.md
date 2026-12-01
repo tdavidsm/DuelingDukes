@@ -110,7 +110,7 @@ Raw Materials for Trade (3), Food for Farming (2), Luxuries for Court and Cultur
 
 **Counters.** Nobles, Acolytes, Scholars, Workers and Artisans collect on the cards that say so, for
 Favor Points or to trade in for other benefits. Some cards move a counter from any duke's card to another
-card that collects that kind (a duke under the King's Peace is protected); The Evangelist converts other
+card that collects that kind (a duke under Royal Protection is protected; one holding the King's Peace Charter spends a Noble to turn aside any rival's harm); The Evangelist converts other
 counters into Acolytes. Cards that place a church or cathedral put it in your own settlement and raise Faith.
 
 **Units.** One unit per junction, except at the kingdom's capital, which is neutral ground. Settlers

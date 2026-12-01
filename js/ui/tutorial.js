@@ -326,7 +326,7 @@ Try it: click **Build Church**, then click your capital. You gain 1 Royal Favor 
 - Rival units **block** yours, unless their duke grants you passage. Set your own in the list of dukes.
 - **Skirmish:** attack a rival unit next to yours. The stronger side wins; equal strength destroys both.
 - **Raid:** Soldiers standing in a rival’s town or city carry off goods, once a year per settlement.
-- Duchy capitals are walled. A duke under the King’s Peace cannot be attacked.
+- Duchy capitals are walled. A duke under Royal Protection cannot be attacked, and one holding the King’s Peace can spend a Noble to turn a blow aside.
 
 Only **Knights** can be donated at the kingdom’s capital to raise Power. A Knight can also be **retired** for 2 {gold}, becoming a counter on one of your cards.
 

@@ -56,7 +56,7 @@ A cathedral from a card may go in a city that has no church yet.</p>
 <p>Some cards collect one kind of counter: ${['noble', 'acolyte', 'scholar', 'worker', 'artisan'].map((t) => `${ic('tok-' + t)} <b>${D.TOKENS[t].many}</b> (${D.TOKENS[t].theme})`).join(', ')}.
 Counters earn Favor Points on the card that holds them, or are traded in for other benefits, as each card says. Some cards
 <b>move a counter from any duke’s card to another card that collects that kind</b>, including your own, or add one to any such card.
-Counters on the cards of a duke under the King’s Peace cannot be taken. Cards that hold a limited number say so.</p>
+Counters on the cards of a duke under Royal Protection cannot be taken. A duke with the <b>King’s Peace</b> Charter spends one of their Nobles to turn aside any rival’s action that would cost them something. Cards that hold a limited number say so.</p>
 
 <h3>Standard improvements</h3>
 <p>If you lack Stone, Ore or Food for an improvement, Gold makes up the difference (done automatically), at a premium: ${D.SUBSTITUTES.map((r) => `${D.SUBSTITUTE_COST[r]}${ic('gold')} for each missing ${ic(r)} ${D.RES_NAME[r]}`).join(', ')}. Planning for the real goods is much cheaper.</p>

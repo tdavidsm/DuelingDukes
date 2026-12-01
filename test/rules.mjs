@@ -762,7 +762,7 @@ function openGround(s, avoid = []) {
   s.settlements[site].type = 'city';
   eq(E.raidInfo(s, kn).points, 2, 'Knights take 3, one less from a city');
   s.players[foe].peaceUntil = s.year;
-  ok(/protection/.test(E.raidInfo(s, kn).error), 'King’s Peace stops raids');
+  ok(/Protection/.test(E.raidInfo(s, kn).error), 'Royal Protection stops raids');
 }
 
 // ---- trade with a duke
@@ -1055,7 +1055,7 @@ function openGround(s, avoid = []) {
   const a = { type: 'cardAction', card: 'college_of_diplomats', opt: 0, from: 'the_conclave_of_counts', to: 'the_entourage_of_earls' };
   ok(E.tokenTargets(s, me, { op: 'move', type: 'noble' }).from.some((x) => x.card === 'the_conclave_of_counts'), 'a rival’s Nobles can be taken');
   s.players[you].peaceUntil = s.year;
-  ok(/protection/.test(E.check(s, me, a)), 'but not from a duke under the King’s Peace');
+  ok(/Protection/.test(E.check(s, me, a)), 'but not from a duke under Royal Protection');
   s.players[you].peaceUntil = 0;
   eq(E.apply(s, me, a), null, 'move a Noble to my own card');
   eq(E.findCard(s, 'the_conclave_of_counts').t.counters, 1, 'it leaves the rival’s card');

@@ -20,7 +20,7 @@
 //   ['prodPer', res, n, what, div]  production per (count of what / div)
 //   ['choose', n, [res...]]      gain n of one resource you choose
 //   ['counter', n]               add counters to this card
-//   ['protect']                  King's Peace until the end of next year
+//   ['protect']                  Royal Protection until the end of next year
 //   ['advanceTrade', n]          every Trade Track marker climbs n steps
 //   ['resetMove']                all your units regain their movement
 //   ['castle']                   raise a castle on a free site (see engine.js placeCastle)
