@@ -1,6 +1,10 @@
 {
   "v": 1,
   "cards": {
-    "lady_myra_s_herds": {"art":{"h":8.5,"y":92},"flavor":{"pos":[4.55,19.95],"size":1,"w":10.15}}
+    "church_of_st_joseph_the_loud": {"art":{"h":11.5},"flavor":{"pos":[3.01,19.95],"w":10.73},"text":{"flavor":"\"If you haven’t already, you’ll hear about the new church.\""}},
+    "lady_myra_s_herds": {"art":{"h":8.5,"y":92},"flavor":{"pos":[4.55,19.95],"size":1,"w":10.15}},
+    "royal_garrison": {"flavor":{"pos":[null,20.55],"size":1,"w":16.5},"text":{"flavor":"\"The King's troops, of course! But... where will they sleep?\""}},
+    "university_of_st_bahaveolos": {"art":{"h":8.2},"flavor":{"pos":[2.35,20.55],"size":0.93,"w":10.8},"text":{"flavor":"If you can't pronounce it, you're not smart enough to go there."}}
   }
 }
+
