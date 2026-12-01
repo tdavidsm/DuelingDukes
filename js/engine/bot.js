@@ -17,17 +17,57 @@ export function botAction(state, pid, difficulty = state.players[pid].botDifficu
 //  - only Knights can be donated, so Soldiers waiting at the kingdom's capital
 //    are upgraded to Knights (every level already donates Knights it has there);
 //  - a castle placed by a card goes where it guards the duke's own lands and
-//    takes the richest bounty.
+//    takes the richest bounty;
+//  - the choices newer cards ask for (an exchange, a unit to knight or send on
+//    crusade, a card to give a counter, the goods a rival loses).
 function rulesAdapter(state, pid) {
   if (state.phase !== 'action') return null;
   const pd = state.pending[0];
-  if (pd) return pd.pid === pid && pd.kind === 'place' && pd.what === 'castle' ? placeCastle(state, pid) : null;
+  if (pd) {
+    if (pd.pid !== pid) return null;
+    if (pd.kind === 'place' && pd.what === 'castle') return placeCastle(state, pid);
+    return newerChoice(state, pid, pd);
+  }
   if (state.turn.pid !== pid || state.turn.n >= 2) return null;
   if (state.tracks.power >= D.TRACKS.power.max) return null;
   for (const u of state.units) {
     if (u.owner !== pid || u.type !== 'soldiers' || u.at !== state.capital) continue;
     const a = { type: 'std', kind: 'knights', unit: u.id };
     if (E.check(state, pid, a) === null) return a;
+  }
+  return null;
+}
+
+const WORTH = { gold: 1, stone: 2, ore: 3, food: 2, rm: 3, lux: 2.5 };
+
+function newerChoice(state, pid, pd) {
+  const ch = E.pendingChoices(state);
+  const p = state.players[pid];
+  const units = (ids) => ids.map((id) => E.unitById(state, id));
+  if (pd.kind === 'exchange') {
+    // Swap the most plentiful goods for the scarcest building material.
+    const give = [...ch.give].filter((r) => r !== 'gold').sort((a, b) => p.res[b] - p.res[a])[0] || ch.give[0];
+    const take = ['stone', 'ore', 'food'].filter((r) => r !== give).sort((a, b) => p.res[a] - p.res[b] || WORTH[b] - WORTH[a])[0];
+    if (!give || !take || p.res[give] <= p.res[take]) return { type: 'resolve', skip: true };
+    return { type: 'resolve', give, res: take, n: Math.min(pd.n, p.res[give]) };
+  }
+  if (pd.kind === 'promote') {
+    // Soldiers at the kingdom's capital first: as Knights they can be donated.
+    const best = units(ch.units).sort((a, b) => (b.at === state.capital) - (a.at === state.capital))[0];
+    return { type: 'resolve', unit: best.id };
+  }
+  if (pd.kind === 'sacrifice') {
+    const best = units(ch.units).sort((a, b) => (a.type === 'knights') - (b.type === 'knights') || b.moved - a.moved)[0];
+    return { type: 'resolve', unit: best.id };
+  }
+  if (pd.kind === 'token') {
+    const mine = ch.cards.find((id) => p.tableau.some((t) => t.id === id));
+    return mine ? { type: 'resolve', card: mine } : { type: 'resolve', skip: true };
+  }
+  if (pd.kind === 'harmRes') {
+    const t = state.players[pd.target];
+    const best = [...ch.res].sort((a, b) => Math.min(pd.n, t.res[b]) * WORTH[b] - Math.min(pd.n, t.res[a]) * WORTH[a])[0];
+    return { type: 'resolve', res: best };
   }
   return null;
 }

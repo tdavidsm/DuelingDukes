@@ -159,6 +159,7 @@ export class GameScreen {
       const ch = E.pendingChoices(v);
       for (const e of ch.edges || []) hl.edges.push({ id: e, kind: 'place' });
       for (const j of ch.junctions || []) hl.junctions.push({ id: j, kind: 'place' });
+      for (const u of ch.units || []) hl.units.push({ id: u, kind: 'target' });
       return hl;
     }
     if (v.phase === 'placeCapitals' && v.order[v.placeIdx] === me && !v.pending.length) {
@@ -209,6 +210,7 @@ export class GameScreen {
     if (pd) {
       if (p && p.kind === 'edge' && pd.kind === 'road') this.act({ type: 'resolve', edge: p.id });
       if (p && p.kind === 'junction' && pd.kind === 'unit') this.act({ type: 'resolve', junction: p.id });
+      if (p && p.kind === 'unit' && (pd.kind === 'promote' || pd.kind === 'sacrifice')) this.act({ type: 'resolve', unit: p.id });
       if (p && p.kind === 'junction' && pd.kind === 'place') {
         if (pd.what === 'city') this.chooseBonus(p.id, 'Found your new city', (bonus) => this.act({ type: 'resolve', junction: p.id, bonus }));
         else this.act({ type: 'resolve', junction: p.id });
@@ -531,9 +533,29 @@ export class GameScreen {
       for (const pid of ch.players || []) {
         line.append(h('button', { class: 'btn', style: { borderColor: this.colorOf(pid) }, onclick: () => this.act({ type: 'resolve', target: pid }) }, this.nameOf(pid)));
       }
-      for (const r of ch.res || []) line.append(h('button', { class: 'btn', onclick: () => this.act({ type: 'resolve', res: r }) }, amount(pd.n, r)));
+      if (pd.kind === 'exchange') {
+        // Market Hall: first what you give, then what you take.
+        const me2 = v.players[v.you];
+        const give = this.exchangeGive && ch.give.includes(this.exchangeGive) ? this.exchangeGive : null;
+        if (!give) {
+          line.append(h('span', {}, ' Give: '), ch.give.map((r) => h('button', { class: 'btn', dataset: { give: r }, onclick: () => { this.exchangeGive = r; this.update(); } }, amount(Math.min(pd.n, me2.res[r]), r))));
+        } else {
+          const n = Math.min(pd.n, me2.res[give]);
+          line.append(h('span', {}, ' ', amount(n, give), ' for: '), ch.res.filter((r) => r !== give).map((r) => h('button', { class: 'btn', dataset: { take: r }, onclick: () => { this.exchangeGive = null; this.act({ type: 'resolve', give, res: r, n }); } }, amount(n, r))),
+            h('button', { class: 'btn quiet', onclick: () => { this.exchangeGive = null; this.update(); } }, 'Back'));
+        }
+      } else {
+        for (const r of ch.res || []) line.append(h('button', { class: 'btn', onclick: () => this.act({ type: 'resolve', res: r }) }, amount(pd.n, r)));
+      }
+      for (const id of ch.cards && pd.kind === 'token' ? ch.cards : []) {
+        const f = E.findCard(v, id);
+        line.append(h('button', { class: 'btn', dataset: { tokencard: id }, style: { borderColor: this.colorOf(f.pid) } }, f.card.name, f.pid === v.you ? '' : ` (${this.nameOf(f.pid)})`));
+        line.lastChild.onclick = () => this.act({ type: 'resolve', card: id });
+      }
+      if (ch.units) line.append(h('span', { class: 'muted' }, ' Click one of your glowing units on the map.'));
       if (ch.edges || ch.junctions) line.append(h('span', { class: 'muted' }, ' Click a glowing spot on the map.'));
       if (pd.kind === 'discard') line.append(h('span', { class: 'muted' }, ' Click a card in your hand.'));
+      else if (pd.kind === 'sacrifice') { /* a cost of the card: it cannot be skipped */ }
       else line.append(h('button', { class: 'btn quiet', onclick: () => this.act({ type: 'resolve', skip: true }) }, 'Skip'));
       box.append(line);
       return;

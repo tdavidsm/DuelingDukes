@@ -47,6 +47,13 @@ export function fxText(f, card) {
     case 'harm': return `A rival loses up to ${f[2]} ${R(f[1])}`;
     case 'harmProd': return `A rival loses ${f[2]} ${R(f[1])} production`;
     case 'harmAll': return `Every rival loses up to ${f[2]} ${R(f[1])}`;
+    case 'harmProdAll': return `Every rival loses ${f[2]} ${R(f[1])} production`;
+    case 'harmChoose': return `A rival of your choice loses up to ${f[1]} of one kind of goods you choose`;
+    case 'exchange': return `Once: exchange up to ${f[1]} of one resource for as many of any other`;
+    case 'waterRoads': return `Place up to ${f[1]} free roads, each beside water`;
+    case 'promote': return `Raise ${f[1] > 1 ? f[1] + ' of your Soldiers units' : 'one of your Soldiers'} to Knights, free`;
+    case 'sacrifice': return 'Send one of your Soldiers or Knights on crusade (it leaves the board)';
+    case 'addToken': return `Add a ${D.TOKENS[f[1]].one} to any card that collects ${D.TOKENS[f[1]].many}`;
     case 'gainPer': return `Gain ${f[2]} ${R(f[1])} per ${whatText(f[3], f[4])}`;
     case 'prodPer': return `+${f[2]} ${R(f[1])} production per ${whatText(f[3], f[4])}`;
     case 'choose': return `Gain ${f[1]} of one kind: ${f[2].map(R).join(' / ')}`;
@@ -55,7 +62,7 @@ export function fxText(f, card) {
     case 'place': return PLACE_TEXT[f[1]];
     case 'protect': return 'King’s Peace: until the end of next year, rivals cannot raid you or target you with cards';
     case 'advanceTrade': return `Every Trade Track marker climbs ${f[1]} step${f[1] > 1 ? 's' : ''}`;
-    case 'resetMove': return 'All your units regain their movement for this year';
+    case 'resetMove': return 'All your units regain their movement and may act again this year';
     case 'castle': return 'Raise a castle on any free site';
     default: return f[0];
   }
@@ -130,7 +137,7 @@ export function fxpLines(fxp, card) {
   for (const k in fxp.discount || {}) {
     out.push(k === 'all' ? `Cards you play cost ${fxp.discount[k]} {gold} less` : `${D.TAG_NAME[k]} cards cost you ${fxp.discount[k]} {gold} less`);
   }
-  for (const k in fxp.value || {}) out.push(`Your ${R(k)} is worth 1 {gold} more when paying for cards`);
+  for (const k in fxp.value || {}) out.push(`Your ${R(k)} is worth 1 {gold} more when paying for cards${fxp.stdValue && fxp.stdValue[k] ? ', and each you spend on a standard improvement saves 1 {gold}' : ''}`);
   for (const k in fxp.std || {}) {
     const parts = Object.keys(fxp.std[k]).map((r) => `${-fxp.std[k][r]} ${R(r)}`).join(' and ');
     out.push(k === '*' ? `Standard improvements cost you ${parts} less` : `${D.STD[k].name} costs you ${parts} less`);
@@ -166,7 +173,7 @@ export function reqText(req) {
   const names = {
     cities: ['city', 'cities'], settlements: ['town or city', 'towns or cities'], churches: ['church', 'churches'],
     cathedrals: ['cathedral', 'cathedrals'], military: ['Soldiers or Knights unit', 'Soldiers or Knights units'],
-    roads: ['road', 'roads'], towns: ['town', 'towns'],
+    roads: ['road', 'roads'], towns: ['town', 'towns'], coastal: ['town or city beside water', 'towns or cities beside water'],
   };
   for (const k in names) if (req[k]) parts.push(`${req[k]} ${names[k][req[k] > 1 ? 1 : 0]}`);
   return parts.join(', ');

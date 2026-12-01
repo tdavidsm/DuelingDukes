@@ -283,6 +283,169 @@ function openGround(s, avoid = []) {
   ok(!s.castles[site], 'and is no longer a castle');
 }
 
+// ---- card changes (December)
+{
+  const card = (id) => CARDS.find((c) => c.id === id);
+  // Play a card for Gold alone, on a fresh turn.
+  const play = (s, pid, id) => {
+    again(s, pid);
+    s.players[pid].hand.push(id);
+    s.players[pid].res.gold = Math.max(s.players[pid].res.gold, 60);
+    return E.apply(s, pid, { type: 'playCard', card: id, pay: { gold: E.cardCost(s, pid, id) } });
+  };
+  {
+    // Market Hall: up to two of one resource become as many of another
+    const s = fresh(); const me = turn(s); const p = s.players[me];
+    p.res.stone = 5; p.res.ore = 0;
+    eq(play(s, me, 'market_hall'), null, 'play Market Hall');
+    eq(s.pending[0].kind, 'exchange', 'Market Hall offers an exchange');
+    ok(E.check(s, me, { type: 'resolve', give: 'stone', res: 'stone' }) !== null, 'the two resources must differ');
+    eq(E.apply(s, me, { type: 'resolve', give: 'stone', res: 'ore', n: 2 }), null, 'exchange 2 Stone for 2 Ore');
+    eq(p.res.stone, 3, 'gives up two Stone');
+    eq(p.res.ore, 2, 'gets two Ore');
+  }
+  {
+    // Stone Bridge: up to 4 free roads, each beside water
+    const s = fresh(); const me = turn(s); const map = E.mapOf(s);
+    eq(play(s, me, 'stone_bridge'), null, 'play Stone Bridge');
+    const roadsAsked = s.pending.filter((x) => x.kind === 'road').length;
+    ok(roadsAsked <= 4 && roadsAsked >= 0, 'up to four roads');
+    if (s.pending.length) {
+      const edges = E.pendingChoices(s).edges;
+      ok(edges.every((e) => map.edges[e].hexes.some((h) => map.hexes[h].terrain === 'water')), 'every offered edge is beside water');
+      eq(E.apply(s, me, { type: 'resolve', skip: true }), null, 'a road may be left unbuilt');
+    }
+    eq(card('king_s_highway').fx.find((f) => f[0] === 'roads')[1], 4, "King's Highway gives four roads");
+  }
+  {
+    // Masons' and Blacksmiths' Guilds: each Stone / Ore spent on an improvement saves 1 Gold
+    const s = fresh(); const me = turn(s); const p = s.players[me];
+    p.res.stone = 5; p.res.ore = 5; p.res.food = 5;
+    const road = E.stdPayment(s, me, 'road');
+    p.tableau.push({ id: 'masons_guild', counters: 0, used: false });
+    eq(E.stdPayment(s, me, 'road').gold, road.gold - 1, "Masons' Guild: a road's Stone saves 1 Gold");
+    const reg = E.stdPayment(s, me, 'soldiers');
+    p.tableau.push({ id: 'blacksmiths_guild', counters: 0, used: false });
+    eq(E.stdPayment(s, me, 'soldiers').gold, Math.max(0, reg.gold - 2), "Blacksmiths' Guild: a regiment's 2 Ore save 2 Gold");
+    p.res.stone = 0;
+    eq(E.stdPayment(s, me, 'road').gold, E.stdCost(s, me, 'road').gold + D.SUBSTITUTE_COST.stone, 'Stone bought with Gold saves nothing');
+  }
+  {
+    // Harbor: 3 Gold cheaper, needs a town or city beside water
+    eq(card('harbor').cost, 10, 'Harbor costs 10');
+    const s = fresh(); const me = turn(s);
+    const coastal = E.count(s, me, 'coastal');
+    const err = E.check(s, me, { type: 'playCard', card: 'harbor' });
+    if (!coastal) { s.players[me].hand.push('harbor'); ok(/beside water/.test(E.check(s, me, { type: 'playCard', card: 'harbor' }) || ''), 'Harbor needs a settlement beside water'); }
+    void err;
+  }
+  {
+    // Stonemasons' Lodge: a Worker on any card that collects them
+    const s = fresh(); const me = turn(s); const p = s.players[me];
+    const wcard = CARDS.find((c) => c.token === 'worker');
+    p.tableau.push({ id: wcard.id, counters: 0, used: false });
+    eq(play(s, me, 'stonemasons_lodge'), null, "play Stonemasons' Lodge");
+    eq(s.pending[0] && s.pending[0].kind, 'token', 'it asks for a card');
+    eq(E.apply(s, me, { type: 'resolve', card: wcard.id }), null, 'add the Worker');
+    eq(p.tableau.find((t) => t.id === wcard.id).counters, 1, 'the card gains a Worker');
+  }
+  {
+    eq(card('foundry').act.pay.gold, 2, 'Foundry action costs 2 Gold');
+    eq(JSON.stringify(card('bathhouse').fx), JSON.stringify([['prod', 'lux', 1], ['gain', 'lux', 2]]), 'Bathhouse: +1 Luxury production, +2 Luxuries');
+    ok(!card('clocktower').fp, 'Clocktower has no Favor Points');
+    const s = fresh(); const me = turn(s);
+    s.players[me].tableau.push({ id: 'chroniclers', counters: 0, used: false });
+    const culture = s.tracks.culture;
+    if (E.reqError(s, me, card('clocktower').req) === null) {
+      eq(play(s, me, 'clocktower'), null, 'play Clocktower');
+      eq(s.tracks.culture, culture + 2, 'Clocktower raises Culture 2');
+    }
+  }
+  {
+    // Stables: +1 Food production
+    const s = fresh(); const me = turn(s);
+    const food = s.players[me].prod.food;
+    eq(play(s, me, 'stables'), null, 'play Stables');
+    eq(s.players[me].prod.food, food + 1, 'Stables add a Food production');
+  }
+  {
+    // Royal Tournament and Weaponsmith knight a Soldiers unit for free
+    for (const id of ['royal_tournament', 'weaponsmith']) {
+      const s = fresh(); const me = turn(s);
+      const [far] = openGround(s);
+      const so = put(s, me, 'soldiers', far);
+      if (E.reqError(s, me, card(id).req)) continue;
+      eq(play(s, me, id), null, `play ${id}`);
+      eq(s.pending[0] && s.pending[0].kind, 'promote', `${id} offers a free knighting`);
+      eq(E.apply(s, me, { type: 'resolve', unit: so.id }), null, 'knight the Soldiers');
+      eq(E.unitById(s, so.id).type, 'knights', 'they are Knights now');
+    }
+  }
+  {
+    // Veteran Captains: Form Regiment costs 1 less Gold
+    const s = fresh(); const me = turn(s);
+    const gold = E.stdCost(s, me, 'soldiers').gold;
+    s.players[me].tableau.push({ id: 'veteran_captains', counters: 0, used: false });
+    eq(E.stdCost(s, me, 'soldiers').gold, gold - 1, 'Form Regiment costs 1 Gold less');
+  }
+  {
+    // Crusade: cheaper, and one of your Soldiers or Knights leaves the board
+    eq(card('crusade').cost, 18, 'Crusade costs 18');
+    const s = fresh(); const me = turn(s);
+    s.tracks.faith = 6;
+    s.players[me].hand.push('crusade'); s.players[me].res.gold = 60;
+    ok(/Soldiers or Knights/.test(E.check(s, me, { type: 'playCard', card: 'crusade', pay: { gold: 18 } }) || ''), 'Crusade needs a regiment to send');
+    const [far] = openGround(s);
+    const kn = put(s, me, 'knights', far);
+    eq(E.apply(s, me, { type: 'playCard', card: 'crusade', pay: { gold: 18 } }), null, 'play Crusade');
+    ok(E.check(s, me, { type: 'resolve', skip: true }) !== null, 'the regiment cannot be kept back');
+    eq(E.apply(s, me, { type: 'resolve', unit: kn.id }), null, 'send the Knights');
+    ok(!E.unitById(s, kn.id), 'they leave the board');
+    eq(s.tracks.power, 1, 'Power rises');
+  }
+  {
+    // Bandit Ambush: a rival loses up to 4 of one kind of goods, of your choosing
+    const s = fresh(); const me = turn(s);
+    const you = s.order.find((x) => x !== me);
+    s.players[you].res.ore = 6; s.players[you].res.gold = 1;
+    eq(play(s, me, 'bandit_ambush'), null, 'play Bandit Ambush');
+    eq(E.apply(s, me, { type: 'resolve', target: you }), null, 'choose the rival');
+    eq(s.pending[0].kind, 'harmRes', 'then the goods');
+    eq(E.apply(s, me, { type: 'resolve', res: 'ore' }), null, 'take their Ore');
+    eq(s.players[you].res.ore, 2, 'they lose 4 Ore');
+  }
+  {
+    // Forced March: dearer, and units may act again as well as move
+    eq(card('forced_march').cost, 5, 'Forced March costs 5');
+    const s = fresh(); const me = turn(s);
+    const [far] = openGround(s);
+    const u = put(s, me, 'knights', far);
+    u.moved = 4; u.acted = true; u.done = true;
+    eq(play(s, me, 'forced_march'), null, 'play Forced March');
+    ok(u.moved === 0 && !u.acted && !u.done, 'the unit may move and act again');
+  }
+  {
+    ok(card('silk_road_charter').tags.includes('culture'), 'Silk Road Charter has a Culture tag');
+    eq(card('victory_triumph').fx[0][1], 2, 'Victory Triumph gives 2 Royal Favor');
+    ok(card('weavers_guild').tags.includes('culture') && card('weavers_guild').fx.some((f) => f[0] === 'prod' && f[1] === 'lux'), "Weavers' Guild: Culture tag and Luxury production");
+    ok(card('warehouses').fx.some((f) => f[0] === 'prod' && f[1] === 'rm'), 'Warehouses: Raw Materials production');
+    ok(card('workshops').fx.some((f) => f[0] === 'prod' && f[1] === 'lux'), 'Workshops: Luxury production');
+    ok(card('vintners').tags.includes('culture') && card('vintners').fx.some((f) => f[0] === 'prod' && f[1] === 'lux'), 'Vintners: Culture tag and Luxury production');
+  }
+  {
+    // Banking House and Royal Monopoly: every rival loses 1 Gold production
+    for (const id of ['banking_house', 'royal_monopoly']) {
+      const s = fresh(); const me = turn(s);
+      s.tracks.wealth = 5;
+      const rivals = s.order.filter((x) => x !== me);
+      const before = rivals.map((r) => s.players[r].prod.gold);
+      eq(play(s, me, id), null, `play ${id}`);
+      while (s.pending.length && s.pending[0].pid === me) E.apply(s, me, { type: 'resolve', skip: true });
+      ok(rivals.every((r, i) => s.players[r].prod.gold === before[i] - 1), `${id}: every rival loses a Gold production`);
+    }
+  }
+}
+
 // ---- movement
 {
   const s = fresh();

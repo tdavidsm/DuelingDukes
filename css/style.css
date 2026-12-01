@@ -249,6 +249,9 @@ h1, h2, h3, h4 { font-family: var(--display); letter-spacing: 0.04em; margin: 0;
 .cf-small { font-size: .68em; font-style: italic; color: #5b452c; text-align: center; line-height: 1.1; }
 .cf-rival.cf-soft { border-color: rgba(179,38,30,.7); }
 .card.small .cf-small { display: none; }
+.cf-water { font-weight: 700; color: #2f6fd0; font-size: 1.15em; margin-left: .05em; }
+.cf-req .cf-water { color: #9cc6ff; }
+.cf-all { font-family: "Cinzel", var(--display); font-size: .62em; font-weight: 700; color: #fbf0d0; text-transform: uppercase; margin-right: .15em; }
 .cf-any { font-family: "Cinzel", var(--display); font-size: .7em; font-weight: 700; padding: .1em .3em; border-radius: .3em; background: #5b452c; color: #fbf0d0; }
 .cf-words { margin: 0; font-size: .82em; text-align: center; }
 .cf-explain { margin: 0; font-size: .74em; text-align: center; color: #5b452c; font-style: italic; }
@@ -269,6 +272,8 @@ h1, h2, h3, h4 { font-family: var(--display); letter-spacing: 0.04em; margin: 0;
 .cf-floated > * { margin: 0; }
 .cf-backed { background: rgba(250,241,218,.9); padding: .25em .5em; border-radius: .4em; box-shadow: 0 .05em .35em rgba(0,0,0,.45), inset 0 0 0 .08em rgba(90,60,20,.4); }
 .cf-type { flex: none; text-align: center; font-family: "Cinzel", var(--display); font-weight: 700; font-size: .6em; letter-spacing: .14em; text-transform: uppercase; color: #fbf0d0; padding-top: .35em; text-shadow: 0 .08em 0 #000; display: flex; justify-content: center; align-items: center; gap: .35em; }
+.cf-no { letter-spacing: .06em; opacity: .85; margin-right: .1em; }
+.cf-no::after { content: '·'; margin-left: .35em; }
 .cf-paywith { display: inline-flex; align-items: center; gap: .2em; letter-spacing: .06em; opacity: .9; }
 .cf-paywith .ico { width: 1.6em; height: 1.6em; }
 

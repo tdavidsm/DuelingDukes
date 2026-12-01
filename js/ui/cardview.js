@@ -3,11 +3,22 @@
 // they can be, and rules text where they cannot.
 
 import { h, icon, rich } from './dom.js';
-import { CARD_BY_ID } from '../engine/cards.js';
+import { CARD_BY_ID, CARDS } from '../engine/cards.js';
 import { HOUSE_BY_ID, TAG_NAME, TOKENS, TRACKS, UNITS, RES_NAME, TAG_PAY } from '../engine/data.js';
 import { describeCard, describeHouse, fxText, fxpLines, actionText } from '../engine/describe.js';
 
 export const TYPE_LABEL = { project: 'Commission', active: 'Charter', event: 'Event' };
+
+// Each card's number in the deck (its order in cards.js), in Roman numerals.
+const CARD_NO = new Map(CARDS.map((c, i) => [c.id, i + 1]));
+export function roman(n) {
+  let out = '';
+  for (const [v, s] of [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']]) {
+    while (n >= v) { out += s; n -= v; }
+  }
+  return out;
+}
+export const cardNumber = (id) => CARD_NO.get(id);
 
 // ------------------------------------------------------------------- art
 // art/cards/index.json lists the cards that have art, so no missing image is ever requested.
@@ -168,6 +179,13 @@ function fxIcons(f, card) {
     case 'steal': return g('', h('span', { class: 'cf-rival' }, num('−' + f[2]), ic(f[1])), h('span', { class: 'cf-arrow' }, '➜'), num('+' + f[2]), ic(f[1]));
     case 'harm': return g('', h('span', { class: 'cf-rival' }, num('−' + f[2]), ic(f[1])));
     case 'harmProd': return g('', h('span', { class: 'cf-rival cf-prod' }, num('−' + f[2]), ic(f[1])));
+    case 'harmProdAll': return g('', h('span', { class: 'cf-rival cf-prod' }, h('span', { class: 'cf-all' }, 'all'), num('−' + f[2]), ic(f[1])));
+    case 'harmChoose': return g('', h('span', { class: 'cf-rival' }, num('−' + f[1]), h('span', { class: 'cf-any' }, 'any')));
+    case 'exchange': return g('', num(f[1]), h('span', { class: 'cf-any' }, 'any'), h('span', { class: 'cf-arrow' }, '➜'), num(f[1]), h('span', { class: 'cf-any' }, 'any'));
+    case 'waterRoads': return g('', num('≤' + f[1]), ic('road'), h('span', { class: 'cf-water', title: 'beside water' }, '≈'));
+    case 'promote': return g('', ic('soldiers'), h('span', { class: 'cf-arrow' }, '➜'), ic('knights'));
+    case 'sacrifice': return g('', num('−1'), ic('soldiers'), h('span', { class: 'cf-per' }, '/'), ic('knights'));
+    case 'addToken': return g('', num('+1'), ic('tok-' + f[1]));
     case 'gainPer': return g('', num('+' + f[2]), ic(f[1]), h('span', { class: 'cf-per' }, '/'), f[4] > 1 ? num(f[4]) : null, ic(whatIcon(f[3])));
     case 'gainPerToken': return g('', num('+' + f[2]), ic(f[1]), h('span', { class: 'cf-per' }, '/'), ic(tokIcon(card)));
     case 'choose': return g('', num('+' + f[1]), ...f[2].flatMap((r, i) => (i ? [h('span', { class: 'cf-per' }, '/'), ic(r)] : [ic(r)])));
@@ -268,6 +286,7 @@ function reqEl(req) {
     parts.push(h('span', { class: 'cf-req-part', title: `${TRACKS[tr].name} ${hi >= 99 ? lo + ' or more' : hi + ' or less'}` }, ic(tr), hi >= 99 ? `${lo}+` : `≤${hi}`));
   }
   for (const t in req.tags || {}) parts.push(h('span', { class: 'cf-req-part', title: `${req.tags[t]} ${TAG_NAME[t]} tag${req.tags[t] > 1 ? 's' : ''}` }, String(req.tags[t]), ic(t)));
+  if (req.coastal) parts.push(h('span', { class: 'cf-req-part', title: 'a town or city beside water' }, String(req.coastal), ic('city'), h('span', { class: 'cf-water' }, '≈')));
   for (const k of ['cities', 'settlements', 'towns', 'churches', 'cathedrals', 'military', 'roads']) {
     if (req[k]) parts.push(h('span', { class: 'cf-req-part', title: `${req[k]} ${k}` }, String(req[k]), ic(WHAT_ICON[k])));
   }
@@ -355,7 +374,7 @@ export function cardEl(cardId, opts = {}) {
             ? h('div', { class: 'cf-act cf-act-words', title: actionText(o, card).replace(/\{(\w+)\}/g, (_, r) => RES_NAME[r] || r) }, rich(actWords[i].trim()))
             : actionEl(o, card)])) : null,
       flavor ? h('p', { class: 'cf-flavor' }, rich(flavor)) : null),
-    h('div', { class: 'cf-type' }, TYPE_LABEL[card.type], payWith.length ? h('span', { class: 'cf-paywith', title: 'Goods that can help pay for this card' }, '· pay with', ...payWith.map((r) => icon(r))) : null)),
+    h('div', { class: 'cf-type' }, h('span', { class: 'cf-no', title: `Card ${CARD_NO.get(cardId)}` }, roman(CARD_NO.get(cardId))), TYPE_LABEL[card.type], payWith.length ? h('span', { class: 'cf-paywith', title: 'Goods that can help pay for this card' }, '· pay with', ...payWith.map((r) => icon(r))) : null)),
   h('div', { class: 'cf-cost' + (cost < card.cost ? ' cheaper' : ''), title: cost < card.cost ? `Costs you ${cost} Gold (printed ${card.cost})` : `Costs ${cost} Gold` }, icon('coin', 'cf-coin'), h('b', {}, String(cost))),
   h('div', { class: 'cf-tags' }, card.tags.map((t) => icon(t, 'cf-tag')), card.type === 'event' ? icon('event', 'cf-tag') : null),
   reqEl(card.req),

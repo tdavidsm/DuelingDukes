@@ -24,6 +24,13 @@
 //   ['advanceTrade', n]          every Trade Track marker climbs n steps
 //   ['resetMove']                all your units regain their movement
 //   ['castle']                   raise a castle on a free site (see engine.js placeCastle)
+//   ['exchange', n]              once: up to n of one resource become as many of another
+//   ['waterRoads', n]            up to n free roads, each on an edge beside water
+//   ['promote', n]               raise n of your Soldiers units to Knights, free
+//   ['sacrifice']                remove one of your Soldiers or Knights (a cost: needs one)
+//   ['harmChoose', n]            a rival you choose loses up to n of one kind of goods you choose
+//   ['harmProdAll', res, n]      every rival loses n production
+//   ['addToken', type]           add one counter of type to any card that collects it
 //   ['place', what]              place a 'church', 'cathedral' (in your own settlements, raising
 //                                Faith) or a new 'city' beside water
 //   ['counter', n]               add (or remove) counters on this card; card.token says which
@@ -52,15 +59,15 @@ c('Stone Quarry', 10, P, ['building'], { fx: [['prod', 'stone', 2]], flavor: 'Th
 c('Watermill', 9, P, ['building', 'farming'], { fx: [['prod', 'food', 1], ['prod', 'gold', 1]], flavor: 'The river does the work of twenty men.' });
 c('Sawmill', 11, P, ['building'], { fx: [['prod', 'rm', 1], ['gain', 'rm', 2]] });
 c('Deep Mine', 15, P, ['building'], { fx: [['prod', 'ore', 2]], flavor: 'Deeper. Always deeper.' });
-c('Market Hall', 13, P, ['building', 'trade'], { fx: [['prod', 'gold', 3]] });
+c('Market Hall', 13, P, ['building', 'trade'], { fx: [['prod', 'gold', 3], ['exchange', 2]] });
 c('Granary', 7, P, ['building', 'farming'], { fx: [['gain', 'food', 4], ['prod', 'food', 1]] });
 c('Castle Keep', 14, A, ['building', 'military'], { fx: [['castle']], fxp: { def: 1 }, fp: 1, flavor: 'Let them come.' });
-c('Stone Bridge', 6, P, ['building'], { fx: [['roads', 2]] });
-c("King's Highway", 14, P, ['building', 'trade'], { fx: [['roads', 3], ['prod', 'gold', 1]] });
+c('Stone Bridge', 6, P, ['building'], { fx: [['waterRoads', 4]] });
+c("King's Highway", 14, P, ['building', 'trade'], { fx: [['roads', 4], ['prod', 'gold', 1]] });
 c('Town Walls', 8, A, ['building'], { fxp: { raidImmune: true }, fp: 1 });
 c('Great Hall', 17, P, ['building', 'court'], { fx: [['prod', 'gold', 2]], fp: 2 });
-c("Masons' Guild", 11, A, ['building'], { fxp: { value: { stone: 1 } } });
-c("Blacksmiths' Guild", 13, A, ['building', 'military'], { fxp: { value: { ore: 1 } } });
+c("Masons' Guild", 11, A, ['building'], { fxp: { value: { stone: 1 }, stdValue: { stone: 1 } } });
+c("Blacksmiths' Guild", 13, A, ['building', 'military'], { fxp: { value: { ore: 1 }, stdValue: { ore: 1 } } });
 c('Guildhall', 14, A, ['building', 'trade'], { fxp: { discount: { all: 1 } }, fp: 1 });
 c('Aqueduct', 16, P, ['building'], { req: { cities: 2 }, fx: [['prod', 'food', 1], ['prod', 'gold', 2]], fp: 1 });
 c('Lighthouse', 9, P, ['building', 'trade'], { fx: [['prod', 'gold', 2]] });
@@ -68,12 +75,12 @@ c('Brickworks', 8, A, ['building'], { fxp: { std: { '*': { stone: -1 } } } });
 c('Beacon Towers', 7, A, ['building', 'military'], { fxp: { move: { soldiers: 1, knights: 1 } } });
 c('Royal Mint', 20, P, ['building', 'court'], { req: { wealth: [5, 99] }, fx: [['prod', 'gold', 5]] });
 c('Tavern', 5, P, ['building'], { fx: [['prod', 'gold', 1], ['gain', 'gold', 2]], flavor: 'Every road ends at a warm hearth.' });
-c('Harbor', 13, P, ['building', 'trade'], { fx: [['prod', 'gold', 2], ['gain', 'rm', 2]] });
+c('Harbor', 10, P, ['building', 'trade'], { req: { coastal: 1 }, fx: [['prod', 'gold', 2], ['gain', 'rm', 2]] });
 c('Windmill', 10, P, ['building', 'farming'], { fx: [['prod', 'food', 2]] });
-c("Stonemasons' Lodge", 6, P, ['building'], { fx: [['gain', 'stone', 5]] });
-c('Foundry', 10, A, ['building', 'military'], { act: { pay: { gold: 4 }, fx: [['gain', 'ore', 2]] } });
-c('Bathhouse', 10, P, ['building', 'culture'], { fx: [['gain', 'lux', 3]], fp: 1 });
-c('Clocktower', 11, P, ['building', 'scholar'], { req: { tags: { scholar: 1 } }, fp: 2 });
+c("Stonemasons' Lodge", 6, P, ['building'], { fx: [['gain', 'stone', 5], ['addToken', 'worker']] });
+c('Foundry', 10, A, ['building', 'military'], { act: { pay: { gold: 2 }, fx: [['gain', 'ore', 2]] } });
+c('Bathhouse', 10, P, ['building', 'culture'], { fx: [['prod', 'lux', 1], ['gain', 'lux', 2]], fp: 1 });
+c('Clocktower', 11, P, ['building', 'scholar'], { req: { tags: { scholar: 1 } }, fx: [['track', 'culture', 2]] });
 c('Fortress', 22, P, ['building', 'military'], { req: { power: [3, 99] }, fx: [['track', 'power', 1], ['castle']], fp: 2 });
 c('Grand Bazaar', 19, P, ['building', 'trade'], { fx: [['track', 'wealth', 1], ['prod', 'gold', 1]] });
 
@@ -83,38 +90,38 @@ c('Border Raid', 5, E, ['military'], { req: { military: 1 }, fx: [['steal', 'gol
 c('Cattle Raid', 4, E, ['military'], { req: { military: 1 }, fx: [['steal', 'food', 4]] });
 c('Scorched Fields', 5, E, ['military'], { fx: [['harmProd', 'food', 1]] });
 c('Mine Sabotage', 6, E, ['military'], { fx: [['harmProd', 'ore', 1]] });
-c('Royal Tournament', 13, E, ['military', 'court'], { fx: [['track', 'power', 1]], flavor: 'Lances shatter; reputations are made.' });
+c('Royal Tournament', 13, E, ['military', 'court'], { fx: [['track', 'power', 1], ['promote', 1]], flavor: 'Lances shatter; reputations are made.' });
 c('Muster the Levies', 17, E, ['military'], { fx: [['track', 'power', 1], ['unit', 'soldiers']] });
 c('Grand Army Parade', 24, E, ['military'], { req: { military: 2 }, fx: [['track', 'power', 2]] });
 c('Armory', 10, A, ['military', 'building'], { fxp: { std: { soldiers: { ore: -1 }, knights: { ore: -1 } } } });
 c('War College', 14, A, ['military', 'scholar'], { fxp: { str: 1 }, fp: 1 });
-c('Stables', 8, A, ['military', 'farming'], { fxp: { move: { knights: 1, caravan: 1, settlers: 1 } } });
+c('Stables', 8, A, ['military', 'farming'], { fx: [['prod', 'food', 1]], fxp: { move: { knights: 1, caravan: 1, settlers: 1 } } });
 c('Conscription', 9, E, ['military'], { fx: [['prod', 'gold', -1], ['unit', 'soldiers'], ['unit', 'soldiers']] });
 c('Royal Garrison', 18, P, ['military', 'building'], { fx: [['track', 'power', 1], ['castle']] });
 c('Siege Engineers', 9, A, ['military', 'scholar'], { fxp: { loot: 1 } });
 c('Tribute from the Marches', 14, P, ['military'], { req: { power: [4, 99] }, fx: [['prod', 'gold', 2], ['prod', 'ore', 1]] });
-c('Veteran Captains', 7, A, ['military'], { fxp: { on: [{ when: 'track', track: 'power', who: 'self', fx: [['gain', 'gold', 4]] }] } });
-c('Crusade', 25, E, ['military', 'faith'], { req: { faith: [5, 99] }, fx: [['track', 'power', 1], ['track', 'faith', 1]] });
-c('Bandit Ambush', 4, E, ['military'], { fx: [['harm', 'rm', 4]] });
-c('Weaponsmith', 10, P, ['military'], { fx: [['prod', 'ore', 1], ['gain', 'ore', 2]] });
-c('Forced March', 3, E, ['military'], { fx: [['resetMove']], flavor: 'Sleep is for the garrison.' });
+c('Veteran Captains', 7, A, ['military'], { fxp: { std: { soldiers: { gold: -1 } }, on: [{ when: 'track', track: 'power', who: 'self', fx: [['gain', 'gold', 4]] }] } });
+c('Crusade', 18, E, ['military', 'faith'], { req: { faith: [5, 99] }, fx: [['sacrifice'], ['track', 'power', 1], ['track', 'faith', 1]] });
+c('Bandit Ambush', 4, E, ['military'], { fx: [['harmChoose', 4]] });
+c('Weaponsmith', 10, P, ['military'], { fx: [['prod', 'ore', 1], ['gain', 'ore', 2], ['promote', 1]] });
+c('Forced March', 5, E, ['military'], { fx: [['resetMove']], flavor: 'Sleep is for the garrison.' });
 c('Holy Order', 20, P, ['military', 'faith'], { fx: [['track', 'faith', 1], ['unit', 'soldiers'], ['castle']] });
 c('Marcher Lords', 12, P, ['military', 'court'], { req: { power: [2, 99] }, fx: [['prodPer', 'gold', 1, 'military', 1], ['gain', 'ore', 2]] });
-c('Victory Triumph', 11, E, ['military', 'court'], { req: { power: [6, 99] }, fx: [['rf', 1]] });
+c('Victory Triumph', 11, E, ['military', 'court'], { req: { power: [6, 99] }, fx: [['rf', 2]] });
 
 // ------------------------------------------------------------------- Trade
 c('Merchant Guild', 12, A, ['trade'], { fxp: { tradeDiscount: 1 } });
 c('Trade Fair', 7, E, ['trade'], { fx: [['gain', 'gold', 4], ['gainPer', 'gold', 2, 'tag:trade', 1]] });
 c('Caravanserai', 10, P, ['trade', 'building'], { fx: [['unit', 'caravan'], ['prod', 'gold', 1]] });
-c('Silk Road Charter', 13, A, ['trade'], { fxp: { on: [{ when: 'trade', who: 'self', fx: [['gain', 'lux', 2]] }] } });
-c("Weavers' Guild", 12, A, ['trade'], { fxp: { convert: { bonus: 2 } } });
-c('Warehouses', 7, A, ['trade', 'building'], { fxp: { convert: { keep: 3 } } });
-c('Workshops', 9, A, ['trade', 'building'], { fxp: { convert: { cap: 3 } } });
-c('Vintners', 13, P, ['trade', 'farming'], { fx: [['prod', 'rm', 1], ['prod', 'food', 1]] });
+c('Silk Road Charter', 13, A, ['trade', 'culture'], { fxp: { on: [{ when: 'trade', who: 'self', fx: [['gain', 'lux', 2]] }] } });
+c("Weavers' Guild", 12, A, ['trade', 'culture'], { fx: [['prod', 'lux', 1]], fxp: { convert: { bonus: 2 } } });
+c('Warehouses', 7, A, ['trade', 'building'], { fx: [['prod', 'rm', 1]], fxp: { convert: { keep: 3 } } });
+c('Workshops', 9, A, ['trade', 'building'], { fx: [['prod', 'lux', 1]], fxp: { convert: { cap: 3 } } });
+c('Vintners', 13, P, ['trade', 'farming', 'culture'], { fx: [['prod', 'rm', 1], ['prod', 'food', 1], ['prod', 'lux', 1]] });
 c('Wool Trade', 16, P, ['trade', 'farming'], { fx: [['prod', 'rm', 2]] });
-c('Banking House', 16, P, ['trade', 'court'], { req: { wealth: [3, 99] }, fx: [['prod', 'gold', 4]] });
+c('Banking House', 16, P, ['trade', 'court'], { req: { wealth: [3, 99] }, fx: [['prod', 'gold', 4], ['harmProdAll', 'gold', 1]] });
 c('Money Lenders', 3, P, ['trade'], { fx: [['gain', 'gold', 12], ['prod', 'gold', -2]], flavor: 'Gold today. Regret tomorrow.' });
-c('Royal Monopoly', 12, P, ['trade', 'court'], { fx: [['prod', 'gold', 3], ['harmProd', 'gold', 1], ['castle']] });
+c('Royal Monopoly', 12, P, ['trade', 'court'], { fx: [['prod', 'gold', 3], ['harmProdAll', 'gold', 1], ['castle']] });
 c('Smugglers', 5, E, ['trade'], { fx: [['steal', 'lux', 3]] });
 c('Merchant Fleet', 15, P, ['trade'], { fx: [['prod', 'gold', 2], ['advanceTrade', 1]] });
 c('Toll Roads', 10, P, ['trade', 'building'], { fx: [['prodPer', 'gold', 1, 'roads', 2]] });

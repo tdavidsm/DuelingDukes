@@ -147,6 +147,8 @@ export function count(state, pid, what) {
       return state.units.filter((u) => u.owner === pid && (u.type === 'soldiers' || u.type === 'knights')).length;
     case 'castles':
       return Object.values(state.castles || {}).filter((c) => c.owner === pid).length;
+    case 'coastal':
+      return settlementsOf(state, pid).filter((j) => mapOf(state).junctions[j].hexes.some((h) => mapOf(state).hexes[h].terrain === 'water')).length;
     default:
   }
   for (const j in state.settlements) {
@@ -165,13 +167,14 @@ export function count(state, pid, what) {
 export function mods(state, pid) {
   const p = state.players[pid];
   const m = {
-    discount: {}, value: {}, std: {}, tradeDiscount: 0, move: {}, str: 0, def: 0, loot: 0,
+    discount: {}, value: {}, stdValue: {}, std: {}, tradeDiscount: 0, move: {}, str: 0, def: 0, loot: 0,
     convert: { keep: 0, cap: 0, bonus: 0 }, luxCost: 0, cardBuy: 0, raidImmune: false, peace: false, on: [],
   };
   const add = (fxp, cardId) => {
     if (!fxp) return;
     for (const k in fxp.discount || {}) m.discount[k] = (m.discount[k] || 0) + fxp.discount[k];
     for (const k in fxp.value || {}) m.value[k] = (m.value[k] || 0) + fxp.value[k];
+    for (const k in fxp.stdValue || {}) m.stdValue[k] = (m.stdValue[k] || 0) + fxp.stdValue[k];
     for (const k in fxp.std || {}) {
       m.std[k] = m.std[k] || {};
       for (const r in fxp.std[k]) m.std[k][r] = (m.std[k][r] || 0) + fxp.std[k][r];
@@ -389,12 +392,14 @@ export function reqError(state, pid, req) {
   for (const t in req.tags || {}) {
     if (tagCount(state, pid, t) < req.tags[t]) return `Requires ${req.tags[t]} ${D.TAG_NAME[t]} tag${req.tags[t] > 1 ? 's' : ''}`;
   }
-  const names = { cities: 'cities', settlements: 'towns or cities', churches: 'churches', cathedrals: 'cathedrals', military: 'Soldiers or Knights in play', roads: 'roads', towns: 'towns' };
+  const names = { cities: 'cities', settlements: 'towns or cities', churches: 'churches', cathedrals: 'cathedrals', military: 'Soldiers or Knights in play', roads: 'roads', towns: 'towns', coastal: 'towns or cities beside water' };
   for (const k in names) {
-    if (req[k] && count(state, pid, k) < req[k]) return `Requires ${req[k]} ${names[k]}`;
+    if (req[k] && count(state, pid, k) < req[k]) return req[k] === 1 && k === 'coastal' ? 'Requires a town or city beside water' : `Requires ${req[k]} ${names[k]}`;
   }
   return null;
 }
+
+const isWater = (state, h) => mapOf(state).hexes[h].terrain === 'water';
 
 function fxError(state, pid, fx) {
   const p = state.players[pid];
@@ -402,6 +407,7 @@ function fxError(state, pid, fx) {
   for (const f of fx || []) {
     if (f[0] === 'gain' && f[2] < 0) spend[f[1]] = (spend[f[1]] || 0) - f[2];
     if (f[0] === 'castle' && !placeTargets(state, pid, 'castle').length) return 'There is no free site for a castle';
+    if (f[0] === 'sacrifice' && !state.units.some((u) => u.owner === pid && D.UNITS[u.type].str > 0)) return 'Needs one of your Soldiers or Knights to send';
     if (f[0] === 'place' && !placeTargets(state, pid, f[1]).length) {
       return { church: 'Needs one of your towns or cities without a church', cathedral: 'Needs one of your cities without a cathedral', city: 'There is no free site beside water for a city' }[f[1]];
     }
@@ -616,8 +622,12 @@ export function stdPrice(state, pid, kind) {
       gold += missing[r] * D.SUBSTITUTE_COST[r];
     }
   }
-  pay.gold = gold;
-  return { pay, missing };
+  // Masons' and Blacksmiths' Guilds: each Stone or Ore actually spent saves Gold.
+  const sv = mods(state, pid).stdValue;
+  let saved = 0;
+  for (const r in sv) saved += (pay[r] || 0) * sv[r];
+  pay.gold = Math.max(0, gold - saved);
+  return { pay, missing, saved: Math.min(gold, saved) };
 }
 
 // How a standard improvement would be paid, or null if unaffordable.
@@ -736,7 +746,24 @@ export function waitingOn(state) {
 export function pendingChoices(state) {
   const pd = state.pending[0];
   if (!pd) return null;
-  if (pd.kind === 'road') return { edges: roadSpots(state, pd.pid) };
+  if (pd.kind === 'road') return { edges: roadSpots(state, pd.pid).filter((e) => !pd.water || mapOf(state).edges[e].hexes.some((h) => isWater(state, h))) };
+  if (pd.kind === 'exchange') {
+    const p = state.players[pd.pid];
+    return { give: D.RES.filter((r) => p.res[r] > 0), res: D.RES, n: pd.n };
+  }
+  if (pd.kind === 'promote') return { units: state.units.filter((u) => u.owner === pd.pid && u.type === 'soldiers').map((u) => u.id) };
+  if (pd.kind === 'sacrifice') return { units: state.units.filter((u) => u.owner === pd.pid && D.UNITS[u.type].str > 0).map((u) => u.id) };
+  if (pd.kind === 'token') {
+    const out = [];
+    for (const o of state.order) {
+      for (const t of state.players[o].tableau) {
+        const card = CARD_BY_ID[t.id];
+        if (card.token === pd.token && tokenRoom(card, t) > 0) out.push(t.id);
+      }
+    }
+    return { cards: out };
+  }
+  if (pd.kind === 'harmRes') return { res: D.RES.filter((r) => state.players[pd.target].res[r] > 0) };
   if (pd.kind === 'unit') return { junctions: recruitSpots(state, pd.pid) };
   if (pd.kind === 'choose') return { res: pd.options };
   if (pd.kind === 'discard') return { cards: [...state.players[pd.pid].hand] };
@@ -746,6 +773,7 @@ export function pendingChoices(state) {
       if (o === pd.pid || isProtected(state, o)) return false;
       const t = state.players[o];
       if (pd.op === 'harmProd') return t.prod[pd.res] > (pd.res === 'gold' ? D.MIN_GOLD_PROD : 0);
+      if (pd.op === 'harmChoose') return D.RES.some((r) => t.res[r] > 0);
       return t.res[pd.res] > 0;
     });
     return { players };
@@ -819,8 +847,34 @@ function runFx(state, pid, fx, ctx) {
       case 'roads':
         for (let i = 0; i < f[1]; i++) state.pending.push({ pid, kind: 'road', label: 'Place a free road' });
         break;
+      case 'waterRoads':
+        for (let i = 0; i < f[1]; i++) state.pending.push({ pid, kind: 'road', water: true, label: 'Place a free road beside water' });
+        break;
       case 'steal': case 'harm': case 'harmProd':
         state.pending.push({ pid, kind: 'target', op: f[0], res: f[1], n: f[2], label: targetLabel(f) });
+        break;
+      case 'harmProdAll':
+        for (const o of state.order) {
+          if (o === pid || isProtected(state, o)) continue;
+          const t = state.players[o];
+          const floor = f[1] === 'gold' ? D.MIN_GOLD_PROD : 0;
+          t.prod[f[1]] = Math.max(Math.min(floor, t.prod[f[1]]), t.prod[f[1]] - f[2]);
+        }
+        break;
+      case 'harmChoose':
+        state.pending.push({ pid, kind: 'target', op: 'harmChoose', n: f[1], label: `Choose a rival to lose up to ${f[1]} of one kind of goods` });
+        break;
+      case 'exchange':
+        state.pending.push({ pid, kind: 'exchange', n: f[1], label: `Exchange up to ${f[1]} of one resource for as many of another` });
+        break;
+      case 'promote':
+        for (let i = 0; i < f[1]; i++) state.pending.push({ pid, kind: 'promote', label: 'Choose one of your Soldiers to raise to Knights, free' });
+        break;
+      case 'sacrifice':
+        state.pending.push({ pid, kind: 'sacrifice', label: 'Choose one of your Soldiers or Knights to send on crusade' });
+        break;
+      case 'addToken':
+        state.pending.push({ pid, kind: 'token', token: f[1], label: `Choose a card that collects ${D.TOKENS[f[1]].many} to add one to` });
         break;
       case 'harmAll':
         for (const o of state.order) {
@@ -853,7 +907,8 @@ function runFx(state, pid, fx, ctx) {
         for (const m of D.TRADE_MARKERS) state.trade[m].pos = Math.min(D.TRADE_STEPS - 1, state.trade[m].pos + f[1]);
         break;
       case 'resetMove':
-        for (const u of state.units) if (u.owner === pid) u.moved = 0;
+        // Forced March: movement back, and units that fought, raided or traded may act again.
+        for (const u of state.units) if (u.owner === pid) { u.moved = 0; u.acted = false; u.done = false; }
         break;
       default: throw new Error('Unknown effect ' + f[0]);
     }
@@ -871,7 +926,7 @@ function prunePending(state) {
   while (state.pending.length) {
     const pd = state.pending[0];
     const ch = pendingChoices(state);
-    const opts = ch.edges || ch.junctions || ch.players || ch.res || ch.cards || [];
+    const opts = ch.edges || ch.junctions || ch.players || ch.units || ch.cards || ch.give || ch.res || [];
     if (!opts.length) {
       state.pending.shift();
       log(state, `${state.players[pd.pid].name} has no way to use an effect (${pd.label.toLowerCase()}).`, pd.pid);
@@ -1031,6 +1086,7 @@ const H = {
     const ch = pendingChoices(state);
     if (a.skip) {
       if (pd.kind === 'discard') return 'You must discard a card';
+      if (pd.kind === 'sacrifice') return 'The crusade needs one of your Soldiers or Knights';
       if (dry) return null;
       state.pending.shift();
       return null;
@@ -1090,7 +1146,10 @@ const H = {
       if (dry) return null;
       state.pending.shift();
       const t = state.players[a.target];
-      if (pd.op === 'harmProd') {
+      if (pd.op === 'harmChoose') {
+        // Bandit Ambush: you choose the rival now, then which goods they lose.
+        state.pending.unshift({ pid: p.id, kind: 'harmRes', target: a.target, n: pd.n, label: `Choose which goods ${t.name} loses (up to ${pd.n})` });
+      } else if (pd.op === 'harmProd') {
         const floor = pd.res === 'gold' ? D.MIN_GOLD_PROD : 0;
         const n = Math.min(pd.n, t.prod[pd.res] - floor);
         t.prod[pd.res] -= n;
@@ -1101,6 +1160,44 @@ const H = {
         if (pd.op === 'steal') p.res[pd.res] += n;
         log(state, `${p.name} ${pd.op === 'steal' ? 'takes' : 'destroys'} ${n} ${D.RES_NAME[pd.res]} ${pd.op === 'steal' ? 'from' : 'belonging to'} ${t.name}.`, p.id);
       }
+    } else if (pd.kind === 'harmRes') {
+      if (!ch.res.includes(a.res)) return 'Choose goods they have';
+      if (dry) return null;
+      state.pending.shift();
+      const t = state.players[pd.target];
+      const n = Math.min(pd.n, t.res[a.res]);
+      t.res[a.res] -= n;
+      log(state, `${p.name}'s bandits make off with ${n} ${D.RES_NAME[a.res]} belonging to ${t.name}.`, p.id);
+    } else if (pd.kind === 'exchange') {
+      // Market Hall: up to n of one resource become as many of another.
+      if (!ch.give.includes(a.give) || !D.RES.includes(a.res) || a.res === a.give) return 'Choose two different resources';
+      const n = Math.min(pd.n, p.res[a.give], Number.isInteger(a.n) && a.n > 0 ? a.n : pd.n);
+      if (n < 1) return 'You have none of that to exchange';
+      if (dry) return null;
+      state.pending.shift();
+      p.res[a.give] -= n;
+      p.res[a.res] += n;
+      log(state, `${p.name} exchanges ${n} ${D.RES_NAME[a.give]} for ${n} ${D.RES_NAME[a.res]}.`, p.id);
+    } else if (pd.kind === 'promote') {
+      if (!ch.units.includes(a.unit)) return 'Choose one of your Soldiers';
+      if (dry) return null;
+      state.pending.shift();
+      unitById(state, a.unit).type = 'knights';
+      log(state, `${p.name}'s Soldiers are knighted.`, p.id);
+    } else if (pd.kind === 'sacrifice') {
+      if (!ch.units.includes(a.unit)) return 'Choose one of your Soldiers or Knights';
+      if (dry) return null;
+      state.pending.shift();
+      const u = unitById(state, a.unit);
+      state.units = state.units.filter((x) => x.id !== u.id);
+      log(state, `${p.name}'s ${D.UNITS[u.type].name} ride off on crusade.`, p.id);
+    } else if (pd.kind === 'token') {
+      if (!ch.cards.includes(a.card)) return 'Choose a card that collects them, with room';
+      if (dry) return null;
+      state.pending.shift();
+      const f = findCard(state, a.card);
+      f.t.counters = (f.t.counters || 0) + 1;
+      log(state, `${p.name} adds a ${D.TOKENS[pd.token].one} to ${state.players[f.pid].name}’s ${f.card.name}.`, p.id);
     } else return 'Nothing to resolve';
     return null;
   },
