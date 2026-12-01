@@ -53,12 +53,21 @@ export function fxText(f, card) {
     case 'waterRoads': return `Place up to ${f[1]} free roads, each beside water`;
     case 'promote': return `Raise ${f[1] > 1 ? f[1] + ' of your Soldiers units' : 'one of your Soldiers'} to Knights, free`;
     case 'sacrifice': return 'Send one of your Soldiers or Knights on crusade (it leaves the board)';
-    case 'addToken': return `Add a ${D.TOKENS[f[1]].one} to any card that collects ${D.TOKENS[f[1]].many}`;
+    case 'addToken': return addTokenText(f[1], f[2] || 1, f[3] === 'other');
+    case 'addTokenPer': return `${addTokenText(f[1], f[2] || 1, f[5] === 'other')} for every ${f[4] > 1 ? f[4] + ' ' : ''}${WHAT[f[3]] ? WHAT[f[3]][f[4] > 1 ? 1 : 0] : f[3]} you have`;
+    case 'moveToken': return `Move ${f[2] > 1 ? `up to ${f[2]} ` : 'a '}${f[3] && f[3] !== 'any' ? (f[2] > 1 ? D.TOKENS[f[3]].many : D.TOKENS[f[3]].one) : (f[2] > 1 ? 'People' : 'Person')} from any card onto ${f[1] === f[3] ? 'another' : 'a'} card that collects ${f[1] === 'any' ? 'them' : D.TOKENS[f[1]].many}`;
+    case 'removeTokens': return `Remove up to ${f[1]} People from any duke’s cards`;
+    case 'loseEvery': return `Every duke, you too, loses up to ${f[1]} People from cards of their choice`;
+    case 'harmEvery': return `Every duke, you too, loses up to ${f[2]} ${R(f[1])}`;
+    case 'oneOf': return f.slice(1).map((o, i) => (i ? 'or ' : 'Choose one: ') + o.map((g) => lower(fxText(g, card))).join(' and ')).join(', ');
+    case 'removeUnit': return 'Remove a rival’s unit from the board';
+    case 'upgradeTown': return 'Raise one of your towns into a city, free';
+    case 'onRival': return `One rival of your choice suffers all of this: ${f[1].map((g) => lower(g[0] === 'loseToken' ? `loses ${g[2] > 1 ? g[2] + ' ' + D.TOKENS[g[1]].many : 'a ' + D.TOKENS[g[1]].one} from one of their cards` : fxText(g, card).replace(/^A rival /, ''))).join(', ')}`;
     case 'gainPer': return `Gain ${f[2]} ${R(f[1])} per ${whatText(f[3], f[4])}`;
     case 'prodPer': return `+${f[2]} ${R(f[1])} production per ${whatText(f[3], f[4])}`;
     case 'choose': return `Gain ${f[1]} of one kind: ${f[2].map(R).join(' / ')}`;
     case 'counter': return f[1] >= 0 ? `Add ${f[1]} ${tok(card, f[1])} here` : `remove ${-f[1]} ${tok(card, -f[1])} here`;
-    case 'gainPerToken': return `Gain ${f[2]} ${R(f[1])} per ${tok(card, 1)} here`;
+    case 'gainPerToken': return `Gain ${f[2]} ${R(f[1])} per ${tok(card, 1)} here${f[3] ? ` (for up to ${f[3]})` : ''}`;
     case 'place': return PLACE_TEXT[f[1]];
     case 'protect': return 'King’s Peace: until the end of next year, rivals cannot raid you or target you with cards';
     case 'advanceTrade': return `Every Trade Track marker climbs ${f[1]} step${f[1] > 1 ? 's' : ''}`;
@@ -76,7 +85,7 @@ function costPhrase(pay, card) {
   return parts.join(' and ');
 }
 
-const lower = (t) => t.replace(/^(Gain|Add|Draw|All|Place|Raise|Spend|Remove)/, (m) => m.toLowerCase());
+const lower = (t) => t.replace(/^(Gain|Add|Draw|All|Place|Raise|Spend|Remove|Move|Every|One|Once|Send|Exchange|Choose|A rival|A free|Found|Take)\b/, (m) => m.toLowerCase());
 
 function eachText(e, card) {
   const many = tok(card, 2);
@@ -120,7 +129,8 @@ function triggerText(o, card) {
   const who = o.who === 'self' ? 'you' : 'any duke';
   switch (o.when) {
     case 'playTag': when = `Whenever ${who} play${o.who === 'self' ? '' : 's'} a ${D.TAG_NAME[o.tag]} card`; break;
-    case 'track': when = `Whenever ${who} raise${o.who === 'self' ? '' : 's'} ${o.track === 'any' ? 'any track' : D.TRACKS[o.track].name}`; break;
+    case 'track': when = `Whenever ${who} raise${o.who === 'self' ? '' : 's'} ${o.track === 'any' ? 'any track' : [].concat(o.track).map((t) => D.TRACKS[t].name).join(' or ')}`; break;
+    case 'recruit': when = `Whenever ${who} recruit${o.who === 'self' ? '' : 's'} ${(o.units || []).map((u) => UNIT_MANY[u]).join(' or ') || 'a unit'}`; break;
     case 'foundTown': when = `Whenever ${who} found${o.who === 'self' ? '' : 's'} a town`; break;
     case 'trade': when = `Whenever ${who} trade${o.who === 'self' ? '' : 's'}`; break;
     case 'road': when = `Whenever ${who} build${o.who === 'self' ? '' : 's'} a road`; break;
@@ -157,6 +167,7 @@ export function fxpLines(fxp, card) {
   if (fxp.cardBuy) out.push(`Cards cost you ${-fxp.cardBuy} {gold} less to buy`);
   if (fxp.raidImmune) out.push('Your towns and cities cannot be raided');
   if (fxp.peace) out.push('Rivals cannot raid you or target you with cards');
+  if (fxp.shield) out.push('Whenever a rival’s action would cost you anything, spend 1 Noble from here or another of your cards to turn it aside');
   for (const o of fxp.on || []) out.push(triggerText(o, card));
   return out;
 }
@@ -187,11 +198,23 @@ export function fpText(fp, card) {
   return null;
 }
 
+export function onTokenText(card) {
+  return `Each time ${an(D.TOKENS[card.token].one)} is added here: ${lower(card.onToken.map((f) => fxText(f, card)).join(', '))}`;
+}
+
+function addTokenText(type, n, other) {
+  const T = type === 'any' ? null : D.TOKENS[type];
+  const what = T ? (n > 1 ? `${n} ${T.many}` : `a ${T.one}`) : (n > 1 ? `${n} People` : 'a Person');
+  return `Add ${what} to ${other ? 'another' : 'a'} card that collects ${T ? T.many : 'them'}`;
+}
+const WHAT = { roads: ['road', 'roads'], settlements: ['town or city', 'towns or cities'], cities: ['city', 'cities'], towns: ['town', 'towns'], churches: ['church', 'churches'], coastal: ['town or city beside water', 'towns or cities beside water'] };
+
 export function describeCard(card) {
   const acts = !card.act ? [] : Array.isArray(card.act) ? card.act : [card.act];
   const actions = acts.map((o) => actionText(o, card));
   const lines = (card.fx || []).map((f) => fxText(f, card)).concat(fxpLines(card.fxp, card));
   if (card.tokenMax) lines.push(`Holds at most ${card.tokenMax} ${D.TOKENS[card.token].many}`);
+  if (card.onToken) lines.push(onTokenText(card));
   return {
     req: reqText(card.req),
     lines,

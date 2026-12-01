@@ -168,7 +168,7 @@ export function mods(state, pid) {
   const p = state.players[pid];
   const m = {
     discount: {}, value: {}, stdValue: {}, std: {}, tradeDiscount: 0, move: {}, str: 0, def: 0, loot: 0,
-    convert: { keep: 0, cap: 0, bonus: 0 }, luxCost: 0, cardBuy: 0, raidImmune: false, peace: false, on: [],
+    convert: { keep: 0, cap: 0, bonus: 0 }, luxCost: 0, cardBuy: 0, raidImmune: false, peace: false, shield: false, on: [],
   };
   const add = (fxp, cardId) => {
     if (!fxp) return;
@@ -189,6 +189,7 @@ export function mods(state, pid) {
     m.cardBuy += fxp.cardBuy || 0;
     if (fxp.raidImmune) m.raidImmune = true;
     if (fxp.peace) m.peace = true;
+    if (fxp.shield) m.shield = true;
     for (const o of fxp.on || []) m.on.push({ ...o, cardId });
   };
   if (p.house) add(D.HOUSE_BY_ID[p.house].fxp, null);
@@ -214,6 +215,45 @@ export function findCard(state, cardId) {
 // The cards in this duke's tableau that collect counters and have room for more.
 export function peopleCards(state, pid) {
   return state.players[pid].tableau.filter((t) => CARD_BY_ID[t.id].token && tokenRoom(CARD_BY_ID[t.id], t) > 0).map((t) => t.id);
+}
+
+// Counters arriving on a card. Some cards pay their owner for each (Minstrels).
+function addCounters(state, ownerPid, t, n) {
+  const card = CARD_BY_ID[t.id];
+  const k = Math.max(0, Math.min(n, tokenRoom(card, t)));
+  if (!k) return 0;
+  t.counters = (t.counters || 0) + k;
+  if (card.onToken) for (let i = 0; i < k; i++) runFx(state, ownerPid, card.onToken, { cardId: t.id });
+  return k;
+}
+
+// King's Peace: when a rival's action would cost this duke something, a Noble
+// from King's Peace (or another of their cards that collects Nobles) is spent
+// instead and the blow is turned aside. Automatic while they have a Noble.
+export function shieldFrom(state, victim, by) {
+  if (victim === undefined || victim === null || victim === by || !state.players[victim]) return false;
+  if (!mods(state, victim).shield) return false;
+  const v = state.players[victim];
+  const nobles = v.tableau
+    .filter((t) => CARD_BY_ID[t.id].token === 'noble' && (t.counters || 0) > 0)
+    .sort((a, b) => !!(CARD_BY_ID[b.id].fxp && CARD_BY_ID[b.id].fxp.shield) - !!(CARD_BY_ID[a.id].fxp && CARD_BY_ID[a.id].fxp.shield));
+  if (!nobles.length) return false;
+  nobles[0].counters--;
+  log(state, `${v.name} spends a Noble from ${CARD_BY_ID[nobles[0].id].name}, and the King’s Peace turns aside ${state.players[by] ? state.players[by].name + '’s' : 'the'} blow.`, victim);
+  return true;
+}
+
+// The cards a counter could be added to: collecting `type` (or any kind), with room.
+function tokenCards(state, type, not) {
+  const out = [];
+  for (const o of state.order) {
+    for (const t of state.players[o].tableau) {
+      const card = CARD_BY_ID[t.id];
+      if (!card.token || t.id === not) continue;
+      if ((type === 'any' || card.token === type) && tokenRoom(card, t) > 0) out.push(t.id);
+    }
+  }
+  return out;
 }
 
 export function tokenRoom(card, t) {
@@ -301,6 +341,7 @@ function scaleFx(fx, n) {
     const g = [...f];
     if (f[0] === 'gain') g[2] *= n;
     else if (f[0] === 'counter' || f[0] === 'chosen') g[1] *= n;
+    else if (f[0] === 'steal') g[2] *= n;
     return g;
   });
 }
@@ -753,16 +794,38 @@ export function pendingChoices(state) {
   }
   if (pd.kind === 'promote') return { units: state.units.filter((u) => u.owner === pd.pid && u.type === 'soldiers').map((u) => u.id) };
   if (pd.kind === 'sacrifice') return { units: state.units.filter((u) => u.owner === pd.pid && D.UNITS[u.type].str > 0).map((u) => u.id) };
-  if (pd.kind === 'token') {
-    const out = [];
+  if (pd.kind === 'token') return { cards: tokenCards(state, pd.token, pd.not) };
+  if (pd.kind === 'moveToken') {
+    const to = tokenCards(state, pd.to, pd.not);
+    const from = [];
     for (const o of state.order) {
+      if (!canTakeFrom(state, pd.pid, o)) continue;
       for (const t of state.players[o].tableau) {
         const card = CARD_BY_ID[t.id];
-        if (card.token === pd.token && tokenRoom(card, t) > 0) out.push(t.id);
+        if (card.token && (t.counters || 0) > 0 && (pd.from === 'any' || card.token === pd.from)) from.push(t.id);
+      }
+    }
+    // a counter must move between two different cards
+    const ok = from.some((f) => to.some((t) => t !== f));
+    return { moveFrom: ok ? from : [], moveTo: ok ? to : [], cards: ok ? from : [] };
+  }
+  if (pd.kind === 'loseToken') {
+    const out = [];
+    for (const o of state.order) {
+      if (pd.victim !== 'any' && o !== pd.victim) continue;
+      if (o !== pd.pid && isProtected(state, o)) continue;
+      for (const t of state.players[o].tableau) {
+        const card = CARD_BY_ID[t.id];
+        if (card.token && (t.counters || 0) > 0 && (!pd.type || card.token === pd.type)) out.push(t.id);
       }
     }
     return { cards: out };
   }
+  if (pd.kind === 'pick') return { options: pd.options.map((o) => o.map((f) => f)), picks: pd.options.map((_, i) => i) };
+  if (pd.kind === 'removeUnit') {
+    return { units: state.units.filter((u) => u.owner !== pd.pid && u.at !== state.capital && !isProtected(state, u.owner)).map((u) => u.id) };
+  }
+  if (pd.kind === 'cityUp') return { junctions: settlementsOf(state, pd.pid).filter((j) => state.settlements[j].type === 'town') };
   if (pd.kind === 'harmRes') return { res: D.RES.filter((r) => state.players[pd.target].res[r] > 0) };
   if (pd.kind === 'unit') return { junctions: recruitSpots(state, pd.pid) };
   if (pd.kind === 'choose') return { res: pd.options };
@@ -774,6 +837,7 @@ export function pendingChoices(state) {
       const t = state.players[o];
       if (pd.op === 'harmProd') return t.prod[pd.res] > (pd.res === 'gold' ? D.MIN_GOLD_PROD : 0);
       if (pd.op === 'harmChoose') return D.RES.some((r) => t.res[r] > 0);
+      if (pd.op === 'multi') return true;
       return t.res[pd.res] > 0;
     });
     return { players };
@@ -805,7 +869,8 @@ function fire(state, ev) {
       if (o.when !== ev.when) continue;
       if (o.who === 'self' && ev.pid !== pid) continue;
       if (o.tag && !(ev.tags || []).includes(o.tag)) continue;
-      if (o.track && o.track !== 'any' && o.track !== ev.track) continue;
+      if (o.track && o.track !== 'any' && (Array.isArray(o.track) ? !o.track.includes(ev.track) : o.track !== ev.track)) continue;
+      if (o.units && !o.units.includes(ev.unit)) continue;
       runFx(state, pid, o.fx, { cardId: o.cardId });
     }
   }
@@ -834,6 +899,18 @@ function rout(state, unit) {
   return true;
 }
 
+function pushAddToken(state, pid, type, n, not) {
+  const many = type === 'any' ? 'counters' : D.TOKENS[type].many;
+  state.pending.push({ pid, kind: 'token', token: type, n, not,
+    label: n > 1 ? `Add ${n} ${type === 'any' ? 'counters' : many} to a card that collects ${many}` : `Add ${type === 'any' ? 'a counter' : `a ${D.TOKENS[type].one}`} to a card that collects ${many}` });
+}
+
+// The rival whose cards a counter-moving effect may take from: your own, or a
+// rival's unless they are under the King's protection.
+function canTakeFrom(state, pid, owner) {
+  return owner === pid || !isProtected(state, owner);
+}
+
 function runFx(state, pid, fx, ctx) {
   const p = state.players[pid];
   for (const f of fx || []) {
@@ -855,7 +932,7 @@ function runFx(state, pid, fx, ctx) {
         break;
       case 'harmProdAll':
         for (const o of state.order) {
-          if (o === pid || isProtected(state, o)) continue;
+          if (o === pid || isProtected(state, o) || shieldFrom(state, o, pid)) continue;
           const t = state.players[o];
           const floor = f[1] === 'gold' ? D.MIN_GOLD_PROD : 0;
           t.prod[f[1]] = Math.max(Math.min(floor, t.prod[f[1]]), t.prod[f[1]] - f[2]);
@@ -873,12 +950,51 @@ function runFx(state, pid, fx, ctx) {
       case 'sacrifice':
         state.pending.push({ pid, kind: 'sacrifice', label: 'Choose one of your Soldiers or Knights to send on crusade' });
         break;
-      case 'addToken':
-        state.pending.push({ pid, kind: 'token', token: f[1], label: `Choose a card that collects ${D.TOKENS[f[1]].many} to add one to` });
+      case 'addToken': pushAddToken(state, pid, f[1], f[2] || 1, f[3] === 'other' ? ctx.cardId : undefined); break;
+      case 'addTokenPer': {
+        const k = (f[2] || 1) * Math.floor(count(state, pid, f[3]) / (f[4] || 1));
+        if (k > 0) pushAddToken(state, pid, f[1], k, f[5] === 'other' ? ctx.cardId : undefined);
+        break;
+      }
+      case 'moveToken':
+        state.pending.push({ pid, kind: 'moveToken', to: f[1], n: f[2] || 1, from: f[3] || 'any', not: ctx.cardId,
+          label: `Move ${f[2] > 1 ? `up to ${f[2]} counters` : 'a counter'} from any card onto a card that collects ${f[1] === 'any' ? 'counters' : D.TOKENS[f[1]].many}` });
+        break;
+      case 'removeTokens':
+        // Excommunication: take counters off any duke's cards.
+        state.pending.push({ pid, kind: 'loseToken', victim: 'any', by: pid, n: f[1], label: `Remove ${f[1] > 1 ? `up to ${f[1]} counters` : 'a counter'} from any card` });
+        break;
+      case 'loseEvery':
+        // Plague Year: every duke, you too, loses counters from cards of their own choosing.
+        for (const o of state.order) {
+          if (o !== pid && (isProtected(state, o) || shieldFrom(state, o, pid))) continue;
+          state.pending.push({ pid: o, kind: 'loseToken', victim: o, by: pid, n: f[1], label: `The plague: lose ${f[1] > 1 ? `up to ${f[1]} counters` : 'a counter'} from your cards` });
+        }
+        break;
+      case 'harmEvery':
+        // Famine: every duke, you too.
+        for (const o of state.order) {
+          if (o !== pid && (isProtected(state, o) || shieldFrom(state, o, pid))) continue;
+          state.players[o].res[f[1]] = Math.max(0, state.players[o].res[f[1]] - f[2]);
+        }
+        log(state, `Every duke loses up to ${f[2]} ${D.RES_NAME[f[1]]}.`, pid);
+        break;
+      case 'oneOf':
+        state.pending.push({ pid, kind: 'pick', cardId: ctx.cardId, options: f.slice(1), label: 'Choose one' });
+        break;
+      case 'removeUnit':
+        state.pending.push({ pid, kind: 'removeUnit', label: 'Choose a rival’s unit to remove from the board' });
+        break;
+      case 'upgradeTown':
+        state.pending.push({ pid, kind: 'cityUp', label: 'Choose one of your towns to raise into a city, free' });
+        break;
+      case 'onRival':
+        // Peasant Revolt: every part falls on the same rival.
+        state.pending.push({ pid, kind: 'target', op: 'multi', sub: f[1], label: 'Choose the rival who suffers the revolt' });
         break;
       case 'harmAll':
         for (const o of state.order) {
-          if (o === pid || isProtected(state, o)) continue;
+          if (o === pid || isProtected(state, o) || shieldFrom(state, o, pid)) continue;
           const t = state.players[o];
           t.res[f[1]] = Math.max(0, t.res[f[1]] - f[2]);
         }
@@ -890,13 +1006,15 @@ function runFx(state, pid, fx, ctx) {
         const t = p.tableau.find((x) => x.id === ctx.cardId);
         if (t) {
           const card = CARD_BY_ID[t.id];
-          t.counters = Math.max(0, Math.min(card.tokenMax || Infinity, (t.counters || 0) + f[1]));
+          if (f[1] > 0) addCounters(state, pid, t, f[1]);
+          else t.counters = Math.max(0, Math.min(card.tokenMax || Infinity, (t.counters || 0) + f[1]));
         }
         break;
       }
       case 'gainPerToken': {
         const t = p.tableau.find((x) => x.id === ctx.cardId);
-        if (t) p.res[f[1]] += f[2] * (t.counters || 0);
+        // an optional cap: Cooper's Workshop pays for its first four Workers only
+        if (t) p.res[f[1]] += f[2] * Math.min(t.counters || 0, f[3] ?? Infinity);
         break;
       }
       case 'chosen': p.res[ctx.res] += f[1]; break;
@@ -926,7 +1044,7 @@ function prunePending(state) {
   while (state.pending.length) {
     const pd = state.pending[0];
     const ch = pendingChoices(state);
-    const opts = ch.edges || ch.junctions || ch.players || ch.units || ch.cards || ch.give || ch.res || [];
+    const opts = ch.edges || ch.junctions || ch.players || ch.units || ch.cards || ch.give || ch.picks || ch.res || [];
     if (!opts.length) {
       state.pending.shift();
       log(state, `${state.players[pd.pid].name} has no way to use an effect (${pd.label.toLowerCase()}).`, pd.pid);
@@ -1087,6 +1205,7 @@ const H = {
     if (a.skip) {
       if (pd.kind === 'discard') return 'You must discard a card';
       if (pd.kind === 'sacrifice') return 'The crusade needs one of your Soldiers or Knights';
+      if (pd.kind === 'loseToken' && pd.victim === pd.pid) return 'You must lose a counter';
       if (dry) return null;
       state.pending.shift();
       return null;
@@ -1146,7 +1265,20 @@ const H = {
       if (dry) return null;
       state.pending.shift();
       const t = state.players[a.target];
-      if (pd.op === 'harmChoose') {
+      if (shieldFrom(state, a.target, p.id)) {
+        // turned aside by the King's Peace
+      } else if (pd.op === 'multi') {
+        for (const f of pd.sub) {
+          if (f[0] === 'harmProd') {
+            const floor = f[1] === 'gold' ? D.MIN_GOLD_PROD : 0;
+            t.prod[f[1]] = Math.max(Math.min(floor, t.prod[f[1]]), t.prod[f[1]] - f[2]);
+          } else if (f[0] === 'harm') t.res[f[1]] = Math.max(0, t.res[f[1]] - f[2]);
+          else if (f[0] === 'loseToken') {
+            state.pending.unshift({ pid: p.id, kind: 'loseToken', victim: a.target, by: p.id, type: f[1], n: f[2], label: `Remove ${f[2] > 1 ? f[2] + ' counters' : 'a ' + D.TOKENS[f[1]].one} from one of ${t.name}’s cards` });
+          }
+        }
+        log(state, `${p.name}’s revolt strikes ${t.name}.`, p.id);
+      } else if (pd.op === 'harmChoose') {
         // Bandit Ambush: you choose the rival now, then which goods they lose.
         state.pending.unshift({ pid: p.id, kind: 'harmRes', target: a.target, n: pd.n, label: `Choose which goods ${t.name} loses (up to ${pd.n})` });
       } else if (pd.op === 'harmProd') {
@@ -1165,6 +1297,7 @@ const H = {
       if (dry) return null;
       state.pending.shift();
       const t = state.players[pd.target];
+      if (shieldFrom(state, pd.target, p.id)) return null;
       const n = Math.min(pd.n, t.res[a.res]);
       t.res[a.res] -= n;
       log(state, `${p.name}'s bandits make off with ${n} ${D.RES_NAME[a.res]} belonging to ${t.name}.`, p.id);
@@ -1196,8 +1329,59 @@ const H = {
       if (dry) return null;
       state.pending.shift();
       const f = findCard(state, a.card);
-      f.t.counters = (f.t.counters || 0) + 1;
-      log(state, `${p.name} adds a ${D.TOKENS[pd.token].one} to ${state.players[f.pid].name}’s ${f.card.name}.`, p.id);
+      const k = addCounters(state, f.pid, f.t, pd.n || 1);
+      log(state, `${p.name} adds ${k} ${D.tokenWord(f.card.token, k)} to ${state.players[f.pid].name}’s ${f.card.name}.`, p.id);
+      // any that did not fit may go on another card
+      if ((pd.n || 1) > k) state.pending.unshift({ ...pd, n: pd.n - k, label: pd.label.replace(/\d+/, String(pd.n - k)) });
+    } else if (pd.kind === 'moveToken') {
+      if (!ch.moveFrom.includes(a.from) || !ch.moveTo.includes(a.to) || a.from === a.to) return 'Choose a card to take from and a different card to put it on';
+      if (dry) return null;
+      state.pending.shift();
+      const from = findCard(state, a.from);
+      const to = findCard(state, a.to);
+      if (from.pid !== p.id && shieldFrom(state, from.pid, p.id)) return null; // the rest of the move is turned aside too
+      from.t.counters--;
+      addCounters(state, to.pid, to.t, 1);
+      log(state, `${p.name} moves a counter from ${state.players[from.pid].name}’s ${from.card.name} to ${state.players[to.pid].name}’s ${to.card.name}.`, p.id);
+      if (pd.n > 1) state.pending.unshift({ ...pd, n: pd.n - 1 });
+    } else if (pd.kind === 'loseToken') {
+      if (!ch.cards.includes(a.card)) return 'Choose a card with counters on it';
+      if (dry) return null;
+      state.pending.shift();
+      const f = findCard(state, a.card);
+      if (f.pid !== pd.by && pd.victim === 'any' && shieldFrom(state, f.pid, pd.by)) return null;
+      f.t.counters = Math.max(0, (f.t.counters || 0) - 1);
+      log(state, `${state.players[f.pid].name} loses a ${D.TOKENS[f.card.token].one} from ${f.card.name}.`, f.pid);
+      if (pd.n > 1) state.pending.unshift({ ...pd, n: pd.n - 1 });
+    } else if (pd.kind === 'pick') {
+      const opt = pd.options[a.opt];
+      if (!opt) return 'Choose one of the options';
+      if (dry) return null;
+      state.pending.shift();
+      // the chosen effects come next, before anything already waiting
+      const rest = state.pending.splice(0);
+      runFx(state, p.id, opt, { cardId: pd.cardId });
+      state.pending.push(...rest);
+    } else if (pd.kind === 'removeUnit') {
+      if (!ch.units.includes(a.unit)) return 'Choose a rival’s unit';
+      if (dry) return null;
+      state.pending.shift();
+      const u = unitById(state, a.unit);
+      if (shieldFrom(state, u.owner, p.id)) return null;
+      state.units = state.units.filter((x) => x.id !== u.id);
+      log(state, `${p.name} has ${state.players[u.owner].name}’s ${D.UNITS[u.type].name} removed from the board.`, p.id);
+    } else if (pd.kind === 'cityUp') {
+      if (!ch.junctions.includes(a.junction)) return 'Choose one of your towns';
+      const bonus = a.bonus || bonusOptions(state, a.junction)[0];
+      if (!bonusOptions(state, a.junction).includes(bonus)) return 'Choose a production the town already has';
+      if (dry) return null;
+      state.pending.shift();
+      const s = state.settlements[a.junction];
+      s.type = 'city';
+      s.bonus = bonus;
+      p.prod[bonus] += 2;
+      log(state, `${p.name} raises a town into a city for free (+2 ${D.RES_NAME[bonus]} production).`, p.id);
+      fire(state, { when: 'city', pid: p.id });
     } else return 'Nothing to resolve';
     return null;
   },
@@ -1281,7 +1465,10 @@ const H = {
     let note = '';
     if (mv) {
       const type = mv.to.card.token;
-      if (mv.from) {
+      if (mv.from && mv.from.pid !== p.id && shieldFrom(state, mv.from.pid, p.id)) {
+        mv.to = null;
+        note = ', but the King’s Peace turns it aside';
+      } else if (mv.from) {
         const fromType = mv.from.card.token;
         mv.from.t.counters--;
         note = ` and moves ${fromType === type ? 'a' : 'a converted'} ${D.TOKENS[fromType].one} from ${state.players[mv.from.pid].name}’s ${mv.from.card.name} to ${state.players[mv.to.pid].name}’s ${mv.to.card.name}`
@@ -1289,7 +1476,7 @@ const H = {
       } else {
         note = ` and adds ${/^[aeiou]/i.test(D.TOKENS[type].one) ? 'an' : 'a'} ${D.TOKENS[type].one} to ${state.players[mv.to.pid].name}’s ${mv.to.card.name}`;
       }
-      mv.to.t.counters = (mv.to.t.counters || 0) + 1;
+      if (mv.to) addCounters(state, mv.to.pid, mv.to.t, 1);
     }
     log(state, `${p.name} uses ${card.name}${note}.`, p.id);
     return null;
@@ -1393,6 +1580,7 @@ const H = {
       case 'settlers': case 'caravan': case 'soldiers':
         spawnUnit(state, p.id, kind, a.junction);
         log(state, `${p.name} recruits ${D.UNITS[kind].name} (${paid}).`, p.id);
+        fire(state, { when: 'recruit', pid: p.id, unit: kind });
         break;
       case 'town': {
         const j = unit.at;
@@ -1472,7 +1660,7 @@ const H = {
     state.units = state.units.filter((u) => u.id !== unit.id);
     const t = p.tableau.find((x) => x.id === a.card);
     const card = CARD_BY_ID[a.card];
-    t.counters = (t.counters || 0) + 1;
+    addCounters(state, p.id, t, 1);
     log(state, `${p.name} retires a company of Knights, who join ${card.name} as a ${D.TOKENS[card.token].one}.`, p.id);
     return null;
   },
@@ -1523,7 +1711,7 @@ const H = {
     else if (into) {
       const card = CARD_BY_ID[into.id];
       const k = Math.min(n, tokenRoom(card, into));
-      into.counters = (into.counters || 0) + k;
+      addCounters(state, p.id, into, k);
       log(state, `${p.name} trades ${cost} ${D.RES_NAME[a.pay]} at the capital for ${k} ${D.tokenWord(card.token, k)} on ${card.name}.`, p.id);
     } else p.res[a.marker] += n;
     if (!into) log(state, `${p.name} trades ${cost} ${D.RES_NAME[a.pay]} at the capital for ${n} ${D.RES_NAME[a.marker]}.`, p.id);
@@ -1584,6 +1772,7 @@ const H = {
     unit.done = true;
     const un = D.UNITS[unit.type].name;
     const tn = D.UNITS[target.type].name;
+    if (shieldFrom(state, target.owner, p.id)) return null;
     if (D.UNITS[target.type].str === 0) {
       const gold = Math.min(D.PLUNDER_GOLD, t.res.gold);
       t.res.gold -= gold;
@@ -1611,6 +1800,12 @@ const H = {
     if (loot.some((r) => !D.RES.includes(r))) return 'Bad loot';
     if (dry) return null;
     const t = state.players[info.victim];
+    if (shieldFrom(state, info.victim, p.id)) {
+      unit.acted = true;
+      unit.done = true;
+      state.settlements[unit.at].raided = state.year;
+      return null;
+    }
     const got = {};
     for (const r of loot) {
       const n = Math.min(r === 'gold' ? 2 : 1, t.res[r]);

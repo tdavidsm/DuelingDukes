@@ -249,6 +249,7 @@ h1, h2, h3, h4 { font-family: var(--display); letter-spacing: 0.04em; margin: 0;
 .cf-small { font-size: .68em; font-style: italic; color: #5b452c; text-align: center; line-height: 1.1; }
 .cf-rival.cf-soft { border-color: rgba(179,38,30,.7); }
 .card.small .cf-small { display: none; }
+.cf-or-inline { font-family: "Cinzel", var(--display); font-size: .62em; font-weight: 700; color: #8e2a22; text-transform: uppercase; margin: 0 .3em; }
 .cf-water { font-weight: 700; color: #2f6fd0; font-size: 1.15em; margin-left: .05em; }
 .cf-req .cf-water { color: #9cc6ff; }
 .cf-all { font-family: "Cinzel", var(--display); font-size: .62em; font-weight: 700; color: #fbf0d0; text-transform: uppercase; margin-right: .15em; }

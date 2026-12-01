@@ -5,7 +5,7 @@
 import { h, icon, rich } from './dom.js';
 import { CARD_BY_ID, CARDS } from '../engine/cards.js';
 import { HOUSE_BY_ID, TAG_NAME, TOKENS, TRACKS, UNITS, RES_NAME, TAG_PAY } from '../engine/data.js';
-import { describeCard, describeHouse, fxText, fxpLines, actionText } from '../engine/describe.js';
+import { describeCard, describeHouse, fxText, fxpLines, actionText, onTokenText } from '../engine/describe.js';
 
 export const TYPE_LABEL = { project: 'Commission', active: 'Charter', event: 'Event' };
 
@@ -157,7 +157,7 @@ const ic = (name, title) => {
   return el;
 };
 const WHAT_ICON = {
-  settlements: 'city', towns: 'city', cities: 'city', roads: 'road', churches: 'church', cathedrals: 'cathedral', military: 'soldiers',
+  settlements: 'city', towns: 'city', cities: 'city', coastal: 'city', roads: 'road', churches: 'church', cathedrals: 'cathedral', military: 'soldiers',
 };
 const whatIcon = (what) => (what.startsWith('tag:') ? what.slice(4) : WHAT_ICON[what] || 'card');
 const tokIcon = (card) => 'tok-' + ((card && card.token) || 'noble');
@@ -185,7 +185,19 @@ function fxIcons(f, card) {
     case 'waterRoads': return g('', num('≤' + f[1]), ic('road'), h('span', { class: 'cf-water', title: 'beside water' }, '≈'));
     case 'promote': return g('', ic('soldiers'), h('span', { class: 'cf-arrow' }, '➜'), ic('knights'));
     case 'sacrifice': return g('', num('−1'), ic('soldiers'), h('span', { class: 'cf-per' }, '/'), ic('knights'));
-    case 'addToken': return g('', num('+1'), ic('tok-' + f[1]));
+    case 'addToken': return g('', num('+' + (f[2] || 1)), f[1] === 'any' ? h('span', { class: 'cf-any' }, 'people') : ic('tok-' + f[1]));
+    case 'addTokenPer': return g('', num('+' + (f[2] || 1)), ic('tok-' + f[1]), h('span', { class: 'cf-per' }, '/'), f[4] > 1 ? num(f[4]) : null, ic(whatIcon(f[3])));
+    case 'moveToken': return g('cf-move', h('span', { class: 'cf-rival cf-soft' }, f[2] > 1 ? num(f[2]) : null, f[3] && f[3] !== 'any' ? ic('tok-' + f[3]) : h('span', { class: 'cf-any' }, 'people')), h('span', { class: 'cf-arrow' }, '➜'), f[1] === 'any' ? h('span', { class: 'cf-any' }, 'people') : ic('tok-' + f[1]));
+    case 'removeTokens': return g('', h('span', { class: 'cf-rival' }, num('−' + f[1]), h('span', { class: 'cf-any' }, 'people')));
+    case 'loseEvery': return g('', h('span', { class: 'cf-rival cf-prod' }, h('span', { class: 'cf-all' }, 'all'), num('−' + f[1]), h('span', { class: 'cf-any' }, 'people')));
+    case 'harmEvery': return g('', h('span', { class: 'cf-rival cf-prod' }, h('span', { class: 'cf-all' }, 'all'), num('−' + f[2]), ic(f[1])));
+    case 'upgradeTown': return g('', ic('city'), num('+1'));
+    case 'removeUnit': return g('', h('span', { class: 'cf-rival' }, num('−1'), ic('soldiers')));
+    case 'oneOf': {
+      const parts = f.slice(1).map((o) => o.map((x) => fxIcons(x, card)));
+      if (parts.some((p) => p.some((x) => !x))) return null;
+      return g('cf-oneof', ...parts.flatMap((p, i) => (i ? [h('span', { class: 'cf-or-inline' }, 'or'), ...p] : p)));
+    }
     case 'gainPer': return g('', num('+' + f[2]), ic(f[1]), h('span', { class: 'cf-per' }, '/'), f[4] > 1 ? num(f[4]) : null, ic(whatIcon(f[3])));
     case 'gainPerToken': return g('', num('+' + f[2]), ic(f[1]), h('span', { class: 'cf-per' }, '/'), ic(tokIcon(card)));
     case 'choose': return g('', num('+' + f[1]), ...f[2].flatMap((r, i) => (i ? [h('span', { class: 'cf-per' }, '/'), ic(r)] : [ic(r)])));
@@ -321,6 +333,7 @@ export function autoText(id) {
   const main = fxRow(card.fx, card);
   const words = [...main.words, ...fxpLines(card.fxp, card)];
   if (card.tokenMax) words.push(`Holds at most ${card.tokenMax} ${TOKENS[card.token].many}`);
+  if (card.onToken) words.push(onTokenText(card));
   const acts = !card.act ? [] : Array.isArray(card.act) ? card.act : [card.act];
   const explain = main.icons.length && !acts.length && words.length <= 1
     ? (card.fx || []).filter((f) => !main.words.includes(fxText(f, card))).map((f) => fxText(f, card)).join('. ') + '.'
@@ -339,6 +352,7 @@ export function cardEl(cardId, opts = {}) {
   const main = fxRow(card.fx, card);
   let words = [...main.words, ...fxpLines(card.fxp, card)].map((w) => w + '.');
   if (card.tokenMax) words.push(`Holds at most ${card.tokenMax} ${TOKENS[card.token].many}.`);
+  if (card.onToken) words.push(onTokenText(card) + '.');
   const acts = !card.act ? [] : Array.isArray(card.act) ? card.act : [card.act];
   // The card's own wording, where it has been edited.
   const autoExplain = main.icons.length && !acts.length && words.length <= 1

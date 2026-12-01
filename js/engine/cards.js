@@ -30,7 +30,20 @@
 //   ['sacrifice']                remove one of your Soldiers or Knights (a cost: needs one)
 //   ['harmChoose', n]            a rival you choose loses up to n of one kind of goods you choose
 //   ['harmProdAll', res, n]      every rival loses n production
-//   ['addToken', type]           add one counter of type to any card that collects it
+//   ['addToken', type, n, other] add n counters of type ('any': any kind) to a card that collects
+//                                them, the rest to another if it fills; 'other': not to this card
+//   ['addTokenPer', type, n, what, div, other]   n per (count of what / div)
+//   ['moveToken', type, n, from] move up to n counters (of kind `from`, or 'any') from any card onto
+//                                a card that collects `type`; a counter takes the kind of its new card
+//   ['removeTokens', n]          remove up to n counters from any duke's cards
+//   ['loseEvery', n]             every duke, you included, loses up to n counters of their choice
+//   ['harmEvery', res, n]        every duke, you included, loses up to n of res
+//   ['oneOf', [fx], [fx]...]     choose one of these lists of effects
+//   ['removeUnit']               remove a rival's unit from the board
+//   ['upgradeTown']              raise one of your towns into a city, free
+//   ['onRival', [fx]]            one rival suffers all of these (harm, harmProd, loseToken)
+// card.onToken: effects for the owner each time a counter arrives on the card (Minstrels).
+// fxp.shield: a rival's harm is turned aside by spending one of your Nobles (King's Peace).
 //   ['place', what]              place a 'church', 'cathedral' (in your own settlements, raising
 //                                Faith) or a new 'city' beside water
 //   ['counter', n]               add (or remove) counters on this card; card.token says which
@@ -55,9 +68,9 @@ const A = 'active';
 const E = 'event';
 
 // ---------------------------------------------------------------- Building
-c('Stone Quarry', 10, P, ['building'], { fx: [['prod', 'stone', 2]], flavor: 'The hills give up their bones.' });
-c('Watermill', 9, P, ['building', 'farming'], { fx: [['prod', 'food', 1], ['prod', 'gold', 1]], flavor: 'The river does the work of twenty men.' });
-c('Sawmill', 11, P, ['building'], { fx: [['prod', 'rm', 1], ['gain', 'rm', 2]] });
+c('Stone Quarry', 10, P, ['building'], { fx: [['prod', 'stone', 2], ['addToken', 'worker', 1, 'other']], flavor: 'The hills give up their bones.' });
+c('Watermill', 9, P, ['building', 'farming'], { fx: [['prod', 'food', 1], ['prod', 'gold', 1], ['addToken', 'worker', 1, 'other']], flavor: 'The river does the work of twenty men.' });
+c('Sawmill', 11, P, ['building'], { fx: [['prod', 'rm', 1], ['gain', 'rm', 2], ['addToken', 'worker', 1, 'other']] });
 c('Deep Mine', 15, P, ['building'], { fx: [['prod', 'ore', 2]], flavor: 'Deeper. Always deeper.' });
 c('Market Hall', 13, P, ['building', 'trade'], { fx: [['prod', 'gold', 3], ['exchange', 2]] });
 c('Granary', 7, P, ['building', 'farming'], { fx: [['gain', 'food', 4], ['prod', 'food', 1]] });
@@ -123,112 +136,122 @@ c('Banking House', 16, P, ['trade', 'court'], { req: { wealth: [3, 99] }, fx: [[
 c('Money Lenders', 3, P, ['trade'], { fx: [['gain', 'gold', 12], ['prod', 'gold', -2]], flavor: 'Gold today. Regret tomorrow.' });
 c('Royal Monopoly', 12, P, ['trade', 'court'], { fx: [['prod', 'gold', 3], ['harmProdAll', 'gold', 1], ['castle']] });
 c('Smugglers', 5, E, ['trade'], { fx: [['steal', 'lux', 3]] });
-c('Merchant Fleet', 15, P, ['trade'], { fx: [['prod', 'gold', 2], ['advanceTrade', 1]] });
+c('Merchant Fleet', 12, P, ['trade'], { req: { coastal: 1 }, fx: [['prod', 'gold', 2], ['advanceTrade', 2]] });
 c('Toll Roads', 10, P, ['trade', 'building'], { fx: [['prodPer', 'gold', 1, 'roads', 2]] });
-c('Exotic Imports', 7, E, ['trade'], { fx: [['gain', 'lux', 5]] });
+c('Exotic Imports', 7, E, ['trade'], { fx: [['gain', 'lux', 3], ['prod', 'lux', 1]] });
 c('Bulk Purchase', 6, E, ['trade'], { fx: [['choose', 4, ['stone', 'food', 'rm']]] });
-c('Trade Embargo', 7, E, ['trade', 'court'], { fx: [['harmProd', 'gold', 2]] });
+c('Trade Embargo', 7, E, ['trade', 'court'], { fx: [['oneOf', [['harmProd', 'gold', 2]], [['harmProd', 'lux', 1]]]] });
 c('Market Day', 4, E, ['trade'], { fx: [['gainPer', 'gold', 2, 'settlements', 1]] });
-c('Goldsmiths', 11, A, ['trade'], { act: { pay: { gold: 4 }, fx: [['gain', 'lux', 2]] } });
-c('Merchant League', 12, A, ['trade'], { fp: { per: 'tag:trade', div: 2 } });
+c('Goldsmiths', 11, A, ['trade'], { act: { pay: { gold: 2 }, fx: [['prod', 'lux', 1]] } });
+c('Merchant League', 12, A, ['trade'], { fx: [['addToken', 'worker', 2, 'other']], fp: { per: 'tag:trade', div: 2 } });
 c('Salt Road', 11, P, ['trade'], { fx: [['prod', 'gold', 2], ['gain', 'rm', 2]] });
-c('Cloth Fair', 15, E, ['trade'], { fx: [['track', 'wealth', 1]] });
-c('Royal Treasure Fleet', 27, E, ['trade', 'court'], { fx: [['track', 'wealth', 2]] });
-c('Guild Masterpiece', 11, E, ['trade'], { req: { tags: { trade: 2 } }, fx: [['track', 'wealth', 1]] });
-c('Spice Merchants', 9, P, ['trade'], { fx: [['gain', 'lux', 3], ['prod', 'gold', 1]] });
+c('Cloth Fair', 15, E, ['trade', 'culture'], { fx: [['track', 'wealth', 1], ['gain', 'lux', 2]] });
+c('Royal Treasure Fleet', 24, E, ['trade', 'court', 'culture'], { req: { coastal: 1 }, fx: [['track', 'wealth', 2], ['gain', 'lux', 4]] });
+c('Guild Masterpiece', 11, E, ['trade', 'culture'], { req: { tags: { trade: 2 } }, fx: [['track', 'wealth', 1]] });
+c('Spice Merchants', 9, P, ['trade', 'culture'], { fx: [['prod', 'lux', 2], ['prod', 'gold', 1]], flavor: 'The spice must flow.' });
 c('Wandering Peddlers', 5, E, ['trade'], { fx: [['choose', 3, ['ore', 'lux', 'rm']]] });
 
 // ----------------------------------------------------------------- Farming
-c('Fertile Fields', 9, P, ['farming'], { fx: [['prod', 'food', 2]] });
-c('Orchards', 13, P, ['farming'], { fx: [['prod', 'food', 1], ['prod', 'rm', 1]] });
-c('Sheep Pastures', 11, P, ['farming'], { fx: [['prod', 'rm', 1], ['gain', 'rm', 2]] });
-c('Fishing Fleet', 9, P, ['farming', 'trade'], { fx: [['prod', 'food', 1], ['prod', 'gold', 1]] });
+c('Fertile Fields', 9, P, ['farming'], { fx: [['prod', 'food', 2], ['addToken', 'worker', 1, 'other']] });
+c('Orchards', 13, P, ['farming'], { fx: [['prod', 'food', 1], ['prod', 'rm', 1], ['addToken', 'worker', 1, 'other']] });
+c('Sheep Pastures', 11, P, ['farming'], { fx: [['prod', 'rm', 1], ['gain', 'rm', 2], ['addToken', 'worker', 1, 'other']] });
+c('Fishing Fleet', 9, P, ['farming', 'trade'], { req: { coastal: 1 }, fx: [['prod', 'food', 2], ['prod', 'gold', 2], ['addToken', 'worker', 1, 'other']] });
 c('Harvest Festival', 5, E, ['farming'], { fx: [['gain', 'food', 3], ['gainPer', 'food', 1, 'tag:farming', 1]] });
 c('Royal Feast', 5, E, ['farming', 'court'], { fx: [['gain', 'food', -5], ['track', 'wealth', 1]], flavor: 'Forty courses, and the king asked for more.' });
 c('Three-Field System', 11, A, ['farming', 'scholar'], { fx: [['prod', 'food', 1]], fxp: { std: { settlers: { food: -2 } } } });
-c('Beekeepers', 7, P, ['farming'], { fx: [['prod', 'gold', 1], ['gain', 'lux', 2]] });
+c('Beekeepers', 7, P, ['farming'], { fx: [['prod', 'gold', 1], ['prod', 'lux', 1], ['addToken', 'worker', 1, 'other']] });
 c('Hunting Grounds', 9, P, ['farming', 'court'], { fx: [['prod', 'food', 1]], fp: 1 });
 c('Irrigation', 15, P, ['farming', 'building'], { fx: [['prodPer', 'food', 1, 'settlements', 1]] });
 c('Peasant Migration', 8, E, ['farming'], { fx: [['unit', 'settlers']] });
-c("Colonists' Charter", 9, A, ['court', 'farming'], { fxp: { on: [{ when: 'foundTown', who: 'self', fx: [['gain', 'gold', 5]] }] } });
-c('Famine', 5, E, ['farming'], { fx: [['harm', 'food', 5]] });
-c('Livestock Market', 9, A, ['farming', 'trade'], { act: { pay: { food: 2 }, fx: [['gain', 'gold', 5]] } });
-c('Herbalists', 8, P, ['farming', 'scholar'], { fx: [['draw', 1], ['prod', 'food', 1]] });
+c("Colonists' Charter", 9, A, ['court', 'farming'], { fxp: { on: [{ when: 'foundTown', who: 'self', fx: [['gain', 'gold', 4]] }] } });
+c('Famine', 3, E, ['farming'], { fx: [['harmEvery', 'food', 5]] });
+c('Livestock Market', 9, A, ['farming', 'trade'], { act: { pay: { food: 2 }, fx: [['gain', 'gold', 7]] } });
+c('Herbalists', 8, P, ['farming', 'scholar'], { fx: [['draw', 1], ['prod', 'food', 1], ['addToken', 'scholar', 1]] });
 c('Crop Rotation', 5, P, ['farming'], { fx: [['prod', 'food', 1]] });
 c('Great Harvest', 3, E, ['farming'], { fx: [['gain', 'food', 6]] });
-c('Royal Forest', 12, P, ['farming', 'court'], { fx: [['prod', 'rm', 1]], fp: 1 });
+c('Royal Forest', 12, P, ['farming', 'court'], { fx: [['prod', 'rm', 1], ['addToken', 'worker', 1, 'other']], fp: 1 });
 c('Prize Herds', 8, A, ['farming'], { token: 'worker', act: { fx: [['counter', 1]] }, fp: { counter: 2 } });
-c('Wine Cellars', 9, P, ['farming', 'court'], { fx: [['gain', 'lux', 3]], fp: 1 });
-c('Heavy Plough', 10, P, ['farming', 'scholar'], { fx: [['prod', 'food', 2]] });
-c('Flax Fields', 8, P, ['farming', 'trade'], { fx: [['prod', 'rm', 1]] });
+c('Wine Cellars', 9, P, ['farming', 'court', 'culture'], { fx: [['prod', 'lux', 2]], fp: 1 });
+c('Heavy Plough', 10, P, ['farming', 'scholar'], { fx: [['prod', 'food', 2], ['addToken', 'worker', 2, 'other']] });
+c('Flax Fields', 8, P, ['farming', 'trade'], { fx: [['prod', 'rm', 1], ['gain', 'lux', 2], ['addToken', 'worker', 1, 'other']] });
 
 // ------------------------------------------------------------------- Faith
 c('Pilgrimage', 14, E, ['faith'], { fx: [['track', 'faith', 1]], flavor: 'A thousand miles on blistered feet.' });
-c('Holy Relic', 9, P, ['faith'], { req: { churches: 1 }, fp: 2 });
-c('Priory', 18, P, ['faith', 'building'], { fx: [['track', 'faith', 1], ['draw', 1]] });
-c('Abbey Brewery', 8, P, ['faith', 'farming'], { req: { churches: 1 }, fx: [['prod', 'gold', 2]] });
+c('Holy Relic', 9, P, ['faith'], { req: { churches: 1 }, fx: [['addToken', 'acolyte', 1]], fp: 2 });
+c('Priory', 18, P, ['faith', 'building'], { fx: [['track', 'faith', 1], ['draw', 1], ['addToken', 'acolyte', 1]], fp: 1 });
+c('Abbey Brewery', 8, P, ['faith', 'farming'], { req: { churches: 1 }, fx: [['prod', 'gold', 2], ['gain', 'food', 2], ['addToken', 'acolyte', 2]] });
 c('Tithes', 10, P, ['faith'], { fx: [['prodPer', 'gold', 1, 'churches', 1], ['prod', 'gold', 1]] });
-c('Blessing of the Harvest', 7, E, ['faith', 'farming'], { req: { faith: [3, 99] }, fx: [['gain', 'food', 4], ['prod', 'food', 1]] });
+c('Blessing of the Harvest', 7, E, ['faith', 'farming'], { req: { faith: [3, 99] }, fx: [['gain', 'food', 4], ['prod', 'food', 1], ['moveToken', 'acolyte', 1, 'worker']] });
 c("Saint's Day Procession", 6, E, ['faith'], { fx: [['gain', 'gold', 2], ['gainPer', 'gold', 4, 'churches', 1]] });
-c('Cathedral School', 12, P, ['faith', 'scholar'], { req: { cathedrals: 1 }, fx: [['draw', 3]], fp: 1 });
-c('Papal Legate', 26, E, ['faith', 'court'], { fx: [['track', 'faith', 2]] });
+c('Cathedral School', 12, P, ['faith', 'scholar'], { req: { cathedrals: 1 }, fx: [['draw', 3], ['addToken', 'acolyte', 1]], fp: 1 });
+c('Papal Legate', 20, E, ['faith', 'court'], { fx: [['track', 'faith', 2], ['prod', 'gold', -2]] });
 c('Indulgences', 8, A, ['faith'], { token: 'acolyte', act: { pay: { gold: 7 }, fx: [['counter', 1]] }, fp: { counter: 1 } });
-c('Hermitage', 4, P, ['faith'], { req: { faith: [0, 5] }, fp: 1 });
-c('Reliquary', 8, A, ['faith'], { token: 'acolyte', fxp: { on: [{ when: 'track', track: 'faith', who: 'any', fx: [['counter', 1]] }] }, fp: { counter: 3 } });
-c('Mission to the Marches', 11, E, ['faith'], { req: { settlements: 3 }, fx: [['track', 'faith', 1]] });
+c('Hermitage', 4, P, ['faith'], { req: { faith: [0, 5] }, fx: [['addToken', 'acolyte', 1]], fp: 1 });
+c('Reliquary', 8, A, ['faith'], { token: 'acolyte', fx: [['addToken', 'acolyte', 1]], fxp: { on: [{ when: 'track', track: 'faith', who: 'any', fx: [['counter', 1]] }] }, fp: { counter: 3 } });
+c('Mission to the Marches', 11, E, ['faith'], { req: { settlements: 3 }, fx: [['track', 'faith', 1], ['oneOf', [['moveToken', 'acolyte', 1, 'any']], [['addToken', 'acolyte', 1]]]] });
 c("Bishop's Blessing", 4, E, ['faith', 'court'], { fx: [['gain', 'gold', 3], ['gainPer', 'gold', 3, 'tag:faith', 1]] });
-c('Charity Hospice', 11, P, ['faith', 'building'], { fp: 2 });
-c('Church Bells', 6, A, ['faith', 'building'], { fxp: { std: { church: { gold: -3 }, cathedral: { gold: -3 } } } });
-c('Excommunication', 6, E, ['faith'], { req: { faith: [6, 99] }, fx: [['harmProd', 'gold', 2]] });
-c('Devout Patrons', 8, A, ['faith', 'court'], { fxp: { on: [{ when: 'track', track: 'faith', who: 'self', fx: [['gain', 'gold', 3]] }] } });
-c('Wayside Shrines', 9, P, ['faith'], { fx: [['gainPer', 'gold', 1, 'roads', 1]], fp: 1 });
-c('Great Revival', 16, E, ['faith'], { req: { churches: 2 }, fx: [['track', 'faith', 1], ['gain', 'gold', 4]] });
+c('Charity Hospice', 11, P, ['faith', 'building'], { fx: [['moveToken', 'acolyte', 2, 'any']], fp: 2 });
+c('Church Bells', 6, A, ['faith', 'building'], { fx: [['addToken', 'acolyte', 1]], fxp: { std: { church: { gold: -3 }, cathedral: { gold: -3 } } } });
+c('Excommunication', 6, E, ['faith'], { req: { faith: [6, 99] }, fx: [['oneOf', [['removeUnit']], [['removeTokens', 2]]]] });
+c('Devout Patrons', 8, A, ['faith', 'court'], { fx: [['addToken', 'acolyte', 1]], fxp: { on: [{ when: 'track', track: 'faith', who: 'self', fx: [['gain', 'gold', 3]] }] } });
+c('Wayside Shrines', 9, P, ['faith'], { fx: [['addTokenPer', 'acolyte', 1, 'roads', 2, 'other']], fp: 1 });
+c('Great Revival', 16, E, ['faith'], { req: { churches: 2 }, fx: [['track', 'faith', 1], ['moveToken', 'acolyte', 3, 'any']] });
 
 // ----------------------------------------------------------------- Scholar
 c('Royal Library', 12, A, ['scholar', 'building'], { fxp: { cardBuy: -1 }, fp: 1 });
-c('Alchemist', 10, A, ['scholar'], { act: { pay: { stone: 2 }, fx: [['gain', 'gold', 6]] }, flavor: 'Lead into gold? No. Stone into gold? Occasionally.' });
-c('Royal Astronomer', 9, P, ['scholar', 'court'], { fx: [['draw', 1]], fp: 1 });
-c("Engineers' Corps", 12, A, ['scholar', 'building'], { fxp: { discount: { building: 2 } } });
-c('Chroniclers', 9, A, ['scholar', 'court'], { fxp: { on: [{ when: 'track', track: 'any', who: 'any', fx: [['gain', 'gold', 1]] }] } });
+c('Alchemist', 10, A, ['scholar'], { fx: [['addToken', 'scholar', 1]], act: { pay: { stone: 2 }, fx: [['gain', 'gold', 8]] }, flavor: 'Lead into gold? No. Stone into gold? Occasionally.' });
+c('Royal Astronomer', 9, P, ['scholar', 'court'], { fx: [['draw', 1], ['addToken', 'scholar', 1]], fp: 1 });
+c("Engineers' Corps", 12, A, ['scholar', 'building'], { fx: [['addToken', 'scholar', 1]], fxp: { discount: { building: 2 } } });
+c('Chroniclers', 9, A, ['scholar', 'court'], { fx: [['addToken', 'scholar', 1]], fxp: { on: [{ when: 'track', track: 'any', who: 'any', fx: [['gain', 'gold', 1]] }] } });
 c("Philosophers' Circle", 9, A, ['scholar'], { fxp: { on: [{ when: 'playTag', tag: 'scholar', who: 'self', fx: [['gain', 'gold', 3]] }] } });
-c('Academy', 11, A, ['scholar'], { fp: { per: 'tag:scholar', div: 2 } });
+c('Academy', 11, A, ['scholar'], { fx: [['addToken', 'scholar', 3, 'other']], fp: { per: 'tag:scholar', div: 2 } });
 c('Printing Press', 17, A, ['scholar', 'trade'], { req: { tags: { scholar: 2 } }, fxp: { discount: { all: 2 } } });
-c('Surveyors', 6, E, ['scholar'], { fx: [['roads', 1], ['draw', 1]] });
-c('Tutor to the Prince', 12, P, ['scholar', 'court'], { req: { tags: { scholar: 2 } }, fx: [['rf', 1]] });
-c("Mapmakers' Guild", 6, A, ['scholar', 'trade'], { fxp: { move: { settlers: 1, caravan: 1 } } });
-c('Experimental Forge', 12, P, ['scholar', 'military'], { fx: [['prod', 'ore', 1], ['draw', 1]] });
-c('Royal Observatory', 15, P, ['scholar', 'building'], { req: { tags: { scholar: 3 } }, fx: [['draw', 2], ['castle']], fp: 3 });
-c('Travelling Scholar', 3, E, ['scholar'], { fx: [['draw', 2], ['gain', 'gold', -1]] });
+c('Surveyors', 6, E, ['scholar'], { fx: [['roads', 1], ['draw', 1], ['addToken', 'scholar', 1]] });
+c('Tutor to the Prince', 12, P, ['scholar', 'court'], { req: { tags: { scholar: 2 } }, fx: [['rf', 1], ['addToken', 'scholar', 1]] });
+c("Mapmakers' Guild", 6, A, ['scholar', 'trade'], { fxp: { move: { settlers: 1, caravan: 1 }, on: [{ when: 'recruit', who: 'self', units: ['settlers', 'caravan'], fx: [['addToken', 'scholar', 1, 'other']] }] } });
+c('Experimental Forge', 12, P, ['scholar', 'military'], { fx: [['prod', 'ore', 1], ['draw', 1], ['addToken', 'worker', 1, 'other'], ['addToken', 'scholar', 1, 'other']] });
+c('Royal Observatory', 15, P, ['scholar', 'building'], { req: { tags: { scholar: 3 } }, fx: [['draw', 2], ['castle'], ['addToken', 'scholar', 1]], fp: 3 });
+c('Travelling Scholar', 3, E, ['scholar'], { fx: [['draw', 2], ['gain', 'gold', -1], ['moveToken', 'scholar', 1, 'scholar']] });
 
 // ------------------------------------------------------------------- Court
-c('Royal Wedding', 16, E, ['court'], { fx: [['track', 'wealth', 1], ['draw', 1]], flavor: 'The whole kingdom was invited. The bill went to you.' });
-c('Gift to the Queen', 4, E, ['court'], { fx: [['gain', 'lux', -4], ['track', 'wealth', 1]] });
-c('Minstrels', 6, P, ['culture'], { fx: [['gain', 'gold', 2]], fp: 1 });
-c('Royal Charter', 11, P, ['court'], { fx: [['prod', 'gold', 2], ['draw', 1]] });
-c("Lord Chamberlain's Ear", 13, P, ['court'], { req: { tags: { court: 2 } }, fx: [['rf', 1]] });
-c('Royal Hunt', 7, E, ['court', 'farming'], { fx: [['gain', 'food', 4], ['gain', 'lux', 2]] });
-c('Tax Collectors', 12, P, ['court'], { fx: [['prodPer', 'gold', 1, 'settlements', 1]] });
+c('Royal Wedding', 16, E, ['court', 'culture'], { fx: [['track', 'wealth', 1], ['draw', 1], ['addToken', 'artisan', 2]], flavor: 'The whole kingdom was invited. The bill went to you.' });
+c('Gift to the Queen', 4, E, ['court'], { fx: [['gain', 'lux', -2], ['track', 'wealth', 1]] });
+c('Minstrels', 6, A, ['culture'], { token: 'artisan', onToken: [['gain', 'gold', 2]], fp: 1 });
+c('Royal Charter', 11, P, ['court'], { fx: [['prod', 'gold', 2], ['draw', 1], ['addToken', 'any', 1, 'other']] });
+c("Lord Chamberlain's Ear", 13, P, ['court'], { req: { tags: { court: 2 } }, fx: [['rf', 1], ['moveToken', 'noble', 2, 'noble']] });
+c('Royal Hunt', 7, A, ['court', 'farming'], { token: 'noble', fx: [['counter', 1]], act: [
+  { fx: [['counter', 1]] },
+  { each: { max: 'tokens', pay: { tokens: 1 }, fx: [['gain', 'food', 3]] } },
+  { each: { max: 'tokens', pay: { tokens: 1 }, fx: [['gain', 'lux', 2]] } },
+] });
+c('Tax Collectors', 12, A, ['court'], { token: 'worker', fx: [['counter', 3]], act: [
+  { fx: [['counter', 2]] },
+  { each: { max: 5, pay: { tokens: 1 }, fx: [['steal', 'gold', 2]] } },
+] });
 c('Royal Protection', 8, A, ['court'], { fxp: { peace: true } });
 c('Coronation Gift', 24, E, ['court'], { fx: [['track', 'wealth', 2]] });
-c('Jewelers', 10, P, ['court', 'trade'], { fx: [['gain', 'lux', 4], ['prod', 'gold', 1]] });
+c('Jewelers', 10, A, ['court', 'trade', 'culture'], { token: 'artisan', fx: [['counter', 2]], act: { pay: { gold: 1 }, fx: [['gainPerToken', 'lux', 1]] }, fp: { counter: 2 } });
 c('Golden Tribute', 12, E, ['court', 'trade'], { req: { wealth: [6, 99] }, fx: [['track', 'wealth', 1]] });
-c('Tapestry Workshop', 13, A, ['culture', 'trade'], { fxp: { on: [{ when: 'yearEnd', who: 'self', fx: [['gain', 'lux', 2]] }] } });
+c('Tapestry Workshop', 13, A, ['culture', 'trade'], { token: 'artisan', fx: [['counter', 1]], act: [
+  { fx: [['counter', 1]] },
+  { fx: [['gainPerToken', 'lux', 1]] },
+], fp: { counter: 3 } });
 c('Favor of the Court', 3, E, ['court'], { fx: [['gain', 'gold', 3], ['gainPer', 'gold', 2, 'tag:court', 1]] });
-c('Master of Coin', 8, A, ['court'], { fxp: { on: [{ when: 'track', track: 'wealth', who: 'self', fx: [['gain', 'gold', 3]] }] } });
-c('Royal Architect', 9, A, ['court', 'building'], { fx: [['castle']], fxp: { std: { city: { stone: -2, gold: -2 } } } });
-c("King's Peace", 4, E, ['court'], { fx: [['protect'], ['gain', 'gold', 2]] });
-c('Peasant Revolt', 6, E, [], { fx: [['harmProd', 'food', 1], ['harm', 'gold', 4]] });
-c('Plague Year', 6, E, [], { fx: [['harmAll', 'food', 3]] });
-c('Court Favorite', 14, P, ['court'], { req: { wealth: [8, 99] }, fx: [['rf', 1], ['gain', 'gold', 3]] });
+c('Master of Coin', 8, A, ['court'], { fxp: { on: [{ when: 'track', track: 'wealth', who: 'any', fx: [['gain', 'gold', 3]] }] } });
+c('Royal Architect', 9, A, ['court', 'building'], { fx: [['castle'], ['upgradeTown']], fxp: { std: { city: { stone: -2, gold: -2 } } } });
+c("King's Peace", 12, A, ['court'], { token: 'noble', fx: [['counter', 3]], act: { fx: [['counter', 2]] }, fxp: { shield: true } });
+c('Peasant Revolt', 6, E, [], { fx: [['onRival', [['harmProd', 'food', 1], ['harm', 'gold', 4], ['loseToken', 'worker', 1]]]] });
+c('Plague Year', 6, E, [], { fx: [['loseEvery', 3]] });
+c('Court Favorite', 14, P, ['court'], { req: { wealth: [8, 99] }, fx: [['rf', 2], ['gain', 'lux', 4]] });
 c('Royal Banquet', 9, E, ['court', 'farming'], { fx: [['gain', 'food', -3], ['gain', 'lux', 6]] });
-c('Heraldic College', 10, A, ['court', 'scholar'], { fp: { per: 'tag:court', div: 2 } });
-c('Crown Jewels', 20, P, ['court'], { req: { wealth: [10, 99] }, fx: [['track', 'wealth', 1]], fp: 2 });
+c('Heraldic College', 10, A, ['court', 'scholar'], { fx: [['addToken', 'noble', 2], ['moveToken', 'noble', 2, 'any']], fp: { per: 'tag:court', div: 2 }, flavor: 'So it turns out my great great grandfather…' });
+c('Crown Jewels', 20, P, ['court'], { req: { wealth: [10, 99] }, fx: [['track', 'wealth', 1], ['addToken', 'artisan', 1]], fp: 2 });
 
 // ------------------------------------------------------- Saints and churches
-c('Cathedral of St. Thomas the Doubter', 34, P, ['faith', 'building'], { fx: [['rf', 2], ['place', 'cathedral']], flavor: 'There’s no doubt about those flying buttresses.' });
-c('Church of St. Joseph the Loud', 15, P, ['faith', 'building'], { fx: [['place', 'church']], fp: 1, flavor: 'If you haven’t already, you’ll hear about the new church.' });
-c('St. Peter’s Cathedral', 32, P, ['faith', 'building'], { fx: [['prod', 'gold', 2], ['place', 'cathedral']], fp: 2, flavor: 'An eighth wonder of the Medieval world!' });
-c('St. Rebecca’s Chapel', 28, P, ['faith', 'building', 'farming'], { fx: [['prod', 'food', 1], ['prod', 'gold', 1], ['rf', 1], ['place', 'church']], flavor: 'The gardens at St. Rebecca’s are famous throughout the whole kingdom!' });
+c('Cathedral of St. Thomas the Doubter', 34, P, ['faith', 'building'], { fx: [['rf', 2], ['place', 'cathedral'], ['addToken', 'acolyte', 2]], flavor: 'There’s no doubt about those flying buttresses.' });
+c('Church of St. Joseph the Loud', 15, P, ['faith', 'building'], { fx: [['place', 'church'], ['addToken', 'acolyte', 2]], fp: 1, flavor: 'If you haven’t already, you’ll hear about the new church.' });
+c('St. Peter’s Cathedral', 32, P, ['faith', 'building'], { fx: [['prod', 'gold', 2], ['place', 'cathedral'], ['addToken', 'acolyte', 2]], fp: 2, flavor: 'An eighth wonder of the Medieval world!' });
+c('St. Rebecca’s Chapel', 28, P, ['faith', 'building', 'farming'], { fx: [['prod', 'food', 1], ['prod', 'gold', 1], ['rf', 1], ['place', 'church'], ['addToken', 'acolyte', 2]], flavor: 'The gardens at St. Rebecca’s are famous throughout the whole kingdom!' });
 c('Monastery of St. Ezekiel', 8, A, ['faith', 'building'], { token: 'acolyte', act: { pay: { rm: 1 }, fx: [['counter', 1]] }, fp: { counter: 2 }, flavor: 'Those Ezekielites are the handiest monks in the kingdom. Look at this wooden spoon they made for my grandma!' });
 c('The Order of the Sisters of Verity', 15, A, ['faith', 'scholar', 'culture'], { token: 'acolyte', fxp: { on: [{ when: 'playTag', tag: 'scholar', who: 'any', fx: [['counter', 1]] }] }, fp: { counter: 1 }, flavor: 'Books, books, books! Those pious sisters are always asking after books!' });
 c('Sanitarium of St. Sarah the Kind', 18, A, ['faith', 'farming'], { token: 'acolyte', fx: [['prod', 'food', 1]], fxp: { on: [{ when: 'city', who: 'any', fx: [['counter', 2]] }] }, act: { each: { max: 'tokens', pay: { tokens: 1 }, fx: [['gain', 'gold', 3]] } }, flavor: 'Working outside in the fresh air, riding horses, it all does wonders for the health of many grateful people.' });
@@ -251,14 +274,14 @@ c('Lady Hannah’s Loom', 18, A, ['court', 'culture'], { fx: [['prod', 'lux', 1]
 // ------------------------------------------------------------------ Knights
 c('Sir Nathan of Mawwee', 23, P, ['military', 'court'], { fx: [['prod', 'lux', 1], ['unit', 'knights']], fp: 1, flavor: 'What a refined gentleman just stabbed me! I feel honored!' });
 c('Sir Aaron of York', 24, P, ['military', 'trade'], { fx: [['prod', 'rm', 1], ['unit', 'knights']], fp: 1, flavor: 'Industrious. Industrious and violent. A good combination for a knight if you ask me.' });
-c('Sir Paul of Reiland', 26, P, ['military', 'court'], { fx: [['prod', 'gold', 2], ['unit', 'knights']], fp: 1, flavor: 'The most handsome and amiable figure. It’s a wonder he ever needs to lift his sword. Though, his is a bit small for a knight.' });
+c('Sir Paul of Reiland', 26, P, ['military', 'court'], { fx: [['prod', 'gold', 2], ['unit', 'knights'], ['addToken', 'noble', 1]], fp: 1, flavor: 'The most handsome and amiable figure. It’s a wonder he ever needs to lift his sword. Though, he is a bit small for a knight.' });
 
 // ---------------------------------------------------------- Trade: Workers
-c('New Nineveh', 40, P, ['building', 'farming'], { fx: [['prod', 'gold', 2], ['prod', 'food', 1], ['place', 'city']], fp: 1, flavor: 'Nineveh, that great city, repented in the day of her visitation.' });
+c('New Nineveh', 40, P, ['building', 'farming'], { fx: [['prod', 'gold', 2], ['prod', 'food', 1], ['place', 'city'], ['addToken', 'any', 3]], fp: 1, flavor: 'Nineveh, that great city, repented in the day of her visitation.' });
 c('St. Rachel’s Magnificent Market', 10, A, ['trade', 'farming'], { token: 'worker', act: [
   { each: { max: 5, pay: { gold: 1 }, fx: [['counter', 1]] } },
   { each: { max: 'tokens', pay: { tokens: 1 }, fx: [['chosen', 1]], choose: ['gold', 'stone', 'ore', 'food', 'rm', 'lux'] } },
-], flavor: 'You can find almost anything at St. Rachel’s, and everyone there is so helpful.' });
+], fp: { counter: 4 }, flavor: 'You can find almost anything at St. Rachel’s, and everyone there is so helpful.' });
 c('Lady Myra’s Herds', 23, A, ['farming', 'trade'], { token: 'worker', fx: [['prod', 'food', 2], ['prod', 'gold', 1], ['counter', 3]], act: [
   { minTokens: 1, fx: [['gainPerToken', 'gold', 2], ['counter', -1]] },
   { fx: [['counter', 1]] },
@@ -267,10 +290,19 @@ c('Guildmasters', 9, A, ['trade'], { act: [
   { token: { op: 'move', type: 'worker' } },
   { token: { op: 'add', type: 'worker' } },
 ], flavor: 'You know, if the boss says go, I suppose I gotta go, right?' });
-c('Shipwrights', 14, A, ['trade', 'building'], { token: 'worker', tokenMax: 3, fx: [['prod', 'gold', 1]], act: { pay: { rm: 2 }, fx: [['counter', 1]] }, fxp: { on: [{ when: 'yearEnd', who: 'self', fx: [['gainPerToken', 'gold', 2]] }] }, flavor: 'Every keel laid is a promise to the sea.' });
-c('Lumber Camp', 10, A, ['trade', 'building'], { token: 'worker', tokenMax: 3, fx: [['counter', 1]], act: { pay: { food: 2 }, fx: [['counter', 1]] }, fxp: { on: [{ when: 'yearEnd', who: 'self', fx: [['gainPerToken', 'rm', 1]] }] }, flavor: 'Timber! And then lunch.' });
-c('Miner’s Guild', 12, A, ['trade', 'building'], { token: 'worker', tokenMax: 3, fx: [['counter', 1]], act: { pay: { food: 3 }, fx: [['counter', 1]] }, fxp: { on: [{ when: 'yearEnd', who: 'self', fx: [['gainPerToken', 'ore', 1]] }] }, flavor: 'Hungry men dig deep.' });
-c('Cooper’s Workshop', 7, A, ['trade', 'farming'], { token: 'worker', tokenMax: 4, act: { pay: { rm: 1 }, fx: [['counter', 1]] }, fxp: { on: [{ when: 'trade', who: 'self', fx: [['gainPerToken', 'gold', 2]] }] }, flavor: 'No wine reaches the capital but in an honest barrel.' });
+c('Shipwrights', 14, A, ['trade', 'building'], { token: 'worker', fx: [['prod', 'gold', 1]], act: [
+  { pay: { rm: 1 }, fx: [['counter', 1]] },
+  { pay: { tokens: 1 }, fx: [['gainPer', 'gold', 3, 'coastal', 1]] },
+], flavor: 'Splinters? Don’t tell me about your splinters!' });
+c('Lumber Camp', 10, A, ['trade', 'building'], { token: 'worker', fx: [['counter', 1]], act: [
+  { pay: { food: 2 }, fx: [['counter', 1]] },
+  { pay: { tokens: 1 }, fx: [['prod', 'rm', 1]] },
+], fp: { counter: 3 }, flavor: 'Timber! Timber! Timber! Is this making you as hungry as it’s making me?' });
+c('Miner’s Guild', 12, A, ['trade', 'building'], { token: 'worker', fx: [['counter', 1]], act: [
+  { pay: { food: 2 }, fx: [['counter', 1]] },
+  { pay: { tokens: 1 }, fx: [['prod', 'ore', 1]] },
+], fp: { counter: 3 }, flavor: 'The least we can do is feed them.' });
+c('Cooper’s Workshop', 7, A, ['trade', 'farming'], { token: 'worker', act: { pay: { rm: 1 }, fx: [['counter', 1]] }, fxp: { on: [{ when: 'trade', who: 'self', fx: [['gainPerToken', 'gold', 2, 4]] }] }, fp: { counter: 3 }, flavor: 'No wine reaches the capital but in an honest barrel.' });
 
 // -------------------------------------------------------- Learning: Scholars
 c('Circle of Sages', 7, A, ['scholar'], { act: [
@@ -291,15 +323,20 @@ c('Patron of the Arts', 8, A, ['culture'], { act: [
   { pay: { stone: 1 }, token: { op: 'add', type: 'artisan' } },
 ], flavor: 'If Opportunity comes knocking on the cottage door, who am I to lock her out?' });
 c('Sculptor’s Workshop', 11, A, ['culture', 'building'], { token: 'artisan', act: { pay: { stone: 2 }, fx: [['counter', 1]] }, fp: { counter: 1 }, flavor: 'He says there’s a duke in this marble somewhere.' });
-c('Amphitheater', 15, A, ['culture', 'building'], { token: 'artisan', fx: [['prod', 'gold', 1]], fxp: { on: [{ when: 'track', track: 'culture', who: 'any', fx: [['counter', 1]] }] }, fp: { counter: 2 }, flavor: 'Tragedy on Tuesdays, comedy on Thursdays, bear-baiting on Saturdays.' });
-c('Royal Monument', 22, P, ['culture', 'court', 'building'], { req: { culture: [4, 99] }, token: 'artisan', fx: [['track', 'culture', 1], ['counter', 2]], fp: { counter: 1 }, flavor: 'Taller than the last king’s. That was the only requirement.' });
+c('Amphitheater', 15, A, ['culture', 'building'], { token: 'artisan', fx: [['prod', 'gold', 1]], fxp: { on: [{ when: 'track', track: ['culture', 'wealth'], who: 'any', fx: [['counter', 1]] }] }, fp: { counter: 2 }, flavor: 'Tragedy on Tuesdays, comedy on Thursdays, bear-baiting on Saturdays.' });
+c('Royal Monument', 22, A, ['culture', 'court', 'building'], { req: { culture: [4, 99] }, token: 'artisan', fx: [['track', 'culture', 1], ['counter', 2]], act: [
+  { pay: { gold: 10 }, fx: [['counter', 1]] },
+  { pay: { stone: 5 }, fx: [['counter', 1]] },
+  { pay: { ore: 4 }, fx: [['counter', 1]] },
+  { pay: { lux: 5 }, fx: [['counter', 1]] },
+], fp: { counter: 1 }, flavor: 'Taller than the last king’s. That was the only requirement.' });
 c('Tapestry Trade', 8, A, ['culture', 'trade'], { token: 'artisan', act: [
-  { each: { max: 2, pay: { rm: 1 }, fx: [['counter', 1]] } },
+  { each: { max: 3, pay: { rm: 1 }, fx: [['counter', 1]] } },
   { each: { max: 'tokens', pay: { tokens: 1 }, fx: [['gain', 'lux', 2]] } },
-], flavor: 'A hunt, a feast and a unicorn, twelve feet wide and woven to order.' });
-c('The Baths of St. Daisy', 27, P, ['faith', 'building', 'culture'], { fx: [['prod', 'gold', 3], ['track', 'culture', 1]], fp: 1, flavor: 'Built in honor of her love of the waters of the land, shared by all.' });
-c('Troubadours', 13, E, ['culture'], { fx: [['track', 'culture', 1]], flavor: 'Seventeen verses about your victory, and only three of them invented.' });
-c('Grand Masque', 25, E, ['culture', 'court'], { fx: [['track', 'culture', 2]], flavor: 'Everyone came in disguise. The king came as himself, and nobody dared laugh.' });
+], fp: { counter: 3 }, flavor: 'A hunt, a feast and a unicorn, twelve feet wide and woven to order.' });
+c('The Baths of St. Daisy', 27, P, ['faith', 'building', 'culture'], { fx: [['prod', 'gold', 3], ['track', 'culture', 1], ['addToken', 'artisan', 1, 'other']], fp: 1, flavor: 'Built in honor of her love of the waters of the land, shared by all.' });
+c('Troubadours', 13, E, ['culture'], { fx: [['track', 'culture', 1], ['addToken', 'artisan', 2, 'other']], flavor: 'Seventeen verses about your victory, and only three of them invented.' });
+c('Grand Masque', 25, E, ['culture', 'court'], { fx: [['track', 'culture', 2], ['addToken', 'artisan', 2, 'other']], flavor: 'Everyone came in disguise. The king came as himself, and nobody dared laugh.' });
 
 export const CARDS = list;
 export const CARD_BY_ID = Object.fromEntries(list.map((card) => [card.id, card]));

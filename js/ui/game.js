@@ -7,7 +7,7 @@ import { TERRAIN } from '../engine/map.js';
 import { Board } from './board3d.js';
 import { h, icon, rich, amount, costRow, toast, clear, modal } from './dom.js';
 import { cardEl, houseEl } from './cardview.js';
-import { actionText, describeCard, plain } from '../engine/describe.js';
+import { actionText, describeCard, plain, fxText } from '../engine/describe.js';
 import { rulesHtml } from './rules.js';
 
 const COLOR = Object.fromEntries(D.PLAYER_COLORS.map((c) => [c.id, c.hex]));
@@ -210,7 +210,10 @@ export class GameScreen {
     if (pd) {
       if (p && p.kind === 'edge' && pd.kind === 'road') this.act({ type: 'resolve', edge: p.id });
       if (p && p.kind === 'junction' && pd.kind === 'unit') this.act({ type: 'resolve', junction: p.id });
-      if (p && p.kind === 'unit' && (pd.kind === 'promote' || pd.kind === 'sacrifice')) this.act({ type: 'resolve', unit: p.id });
+      if (p && p.kind === 'unit' && (pd.kind === 'promote' || pd.kind === 'sacrifice' || pd.kind === 'removeUnit')) this.act({ type: 'resolve', unit: p.id });
+      if (p && (p.kind === 'junction' || p.kind === 'settlement') && pd.kind === 'cityUp') {
+        this.chooseBonus(p.id, 'Raise this town into a city, free', (bonus) => this.act({ type: 'resolve', junction: p.id, bonus }));
+      }
       if (p && p.kind === 'junction' && pd.kind === 'place') {
         if (pd.what === 'city') this.chooseBonus(p.id, 'Found your new city', (bonus) => this.act({ type: 'resolve', junction: p.id, bonus }));
         else this.act({ type: 'resolve', junction: p.id });
@@ -547,15 +550,32 @@ export class GameScreen {
       } else {
         for (const r of ch.res || []) line.append(h('button', { class: 'btn', onclick: () => this.act({ type: 'resolve', res: r }) }, amount(pd.n, r)));
       }
-      for (const id of ch.cards && pd.kind === 'token' ? ch.cards : []) {
+      const cardBtn = (id, onclick, data) => {
         const f = E.findCard(v, id);
-        line.append(h('button', { class: 'btn', dataset: { tokencard: id }, style: { borderColor: this.colorOf(f.pid) } }, f.card.name, f.pid === v.you ? '' : ` (${this.nameOf(f.pid)})`));
-        line.lastChild.onclick = () => this.act({ type: 'resolve', card: id });
+        return h('button', { class: 'btn', dataset: data, style: { borderColor: this.colorOf(f.pid) }, onclick },
+          f.card.name, f.pid === v.you ? '' : ` (${this.nameOf(f.pid)})`, f.card.token ? h('span', { class: 'muted' }, ` ${f.t.counters || 0}`) : null);
+      };
+      if (pd.kind === 'token' || pd.kind === 'loseToken') {
+        for (const id of ch.cards) line.append(cardBtn(id, () => this.act({ type: 'resolve', card: id }), { tokencard: id }));
       }
-      if (ch.units) line.append(h('span', { class: 'muted' }, ' Click one of your glowing units on the map.'));
+      if (pd.kind === 'moveToken') {
+        // first the card to take from, then the card to put it on
+        const from = this.moveFrom && ch.moveFrom.includes(this.moveFrom) ? this.moveFrom : null;
+        if (!from) line.append(h('span', {}, ' From: '), ch.moveFrom.map((id) => cardBtn(id, () => { this.moveFrom = id; this.update(); }, { movefrom: id })));
+        else {
+          line.append(h('span', {}, ` From ${E.findCard(v, from).card.name} to: `), ch.moveTo.filter((id) => id !== from).map((id) => cardBtn(id, () => { this.moveFrom = null; this.act({ type: 'resolve', from, to: id }); }, { moveto: id })),
+            h('button', { class: 'btn quiet', onclick: () => { this.moveFrom = null; this.update(); } }, 'Back'));
+        }
+      }
+      if (pd.kind === 'pick') {
+        pd.options.forEach((opt, i) => line.append(h('button', { class: 'btn', dataset: { pick: i } , onclick: () => this.act({ type: 'resolve', opt: i }) },
+          rich(opt.map((f) => fxText(f, null)).join(' and ')))));
+      }
+      if (pd.kind === 'cityUp') line.append(h('span', { class: 'muted' }, ' Click one of your glowing towns.'));
+      if (ch.units) line.append(h('span', { class: 'muted' }, pd.kind === 'removeUnit' ? ' Click a glowing unit on the map.' : ' Click one of your glowing units on the map.'));
       if (ch.edges || ch.junctions) line.append(h('span', { class: 'muted' }, ' Click a glowing spot on the map.'));
       if (pd.kind === 'discard') line.append(h('span', { class: 'muted' }, ' Click a card in your hand.'));
-      else if (pd.kind === 'sacrifice') { /* a cost of the card: it cannot be skipped */ }
+      else if (pd.kind === 'sacrifice' || (pd.kind === 'loseToken' && pd.victim === pd.pid)) { /* a cost, or a loss: it cannot be skipped */ }
       else line.append(h('button', { class: 'btn quiet', onclick: () => this.act({ type: 'resolve', skip: true }) }, 'Skip'));
       box.append(line);
       return;

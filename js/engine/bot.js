@@ -60,9 +60,48 @@ function newerChoice(state, pid, pd) {
     const best = units(ch.units).sort((a, b) => (a.type === 'knights') - (b.type === 'knights') || b.moved - a.moved)[0];
     return { type: 'resolve', unit: best.id };
   }
+  const own = (id) => p.tableau.some((t) => t.id === id);
+  // Favor Points a counter is worth on a card (by its scoring rate).
+  const worth = (id) => {
+    const card = E.findCard(state, id).card;
+    return card.fp && card.fp.counter ? 1 / card.fp.counter : 0.05;
+  };
+  const byWorth = (ids, high) => [...ids].sort((a, b) => (high ? worth(b) - worth(a) : worth(a) - worth(b)) || (a < b ? -1 : 1));
   if (pd.kind === 'token') {
-    const mine = ch.cards.find((id) => p.tableau.some((t) => t.id === id));
+    const mine = byWorth(ch.cards.filter(own), true)[0];
     return mine ? { type: 'resolve', card: mine } : { type: 'resolve', skip: true };
+  }
+  if (pd.kind === 'moveToken') {
+    // Take from a rival where possible, onto one of your own best-scoring cards.
+    const to = byWorth(ch.moveTo.filter(own), true)[0];
+    const from = byWorth(ch.moveFrom.filter((id) => !own(id) && id !== to), true)[0]
+      || byWorth(ch.moveFrom.filter((id) => own(id) && id !== to && worth(id) < (to ? worth(to) : 0)), false)[0];
+    return to && from ? { type: 'resolve', from, to } : { type: 'resolve', skip: true };
+  }
+  if (pd.kind === 'loseToken') {
+    if (pd.victim === pid) return { type: 'resolve', card: byWorth(ch.cards, false)[0] };
+    const theirs = byWorth(ch.cards.filter((id) => !own(id)), true)[0];
+    return theirs ? { type: 'resolve', card: theirs } : { type: 'resolve', skip: true };
+  }
+  if (pd.kind === 'pick') {
+    // The first option that can actually do something.
+    for (let i = 0; i < pd.options.length; i++) {
+      const f = pd.options[i][0];
+      if (f[0] === 'removeUnit' && !state.units.some((u) => u.owner !== pid && u.at !== state.capital)) continue;
+      if (f[0] === 'moveToken' && !state.order.some((o) => o !== pid && state.players[o].tableau.some((t) => t.counters > 0))) continue;
+      return { type: 'resolve', opt: i };
+    }
+    return { type: 'resolve', opt: 0 };
+  }
+  if (pd.kind === 'removeUnit') {
+    const best = units(ch.units).sort((a, b) => (b.type === 'knights') - (a.type === 'knights') || D.UNITS[b.type].str - D.UNITS[a.type].str)[0];
+    return { type: 'resolve', unit: best.id };
+  }
+  if (pd.kind === 'cityUp') {
+    const map = E.mapOf(state);
+    const best = [...ch.junctions].sort((a, b) => Object.values(map.junctions[b].yields).reduce((x, y) => x + y, 0) - Object.values(map.junctions[a].yields).reduce((x, y) => x + y, 0))[0];
+    const bonus = E.bonusOptions(state, best).sort((a, b) => WORTH[b] - WORTH[a])[0];
+    return { type: 'resolve', junction: best, bonus };
   }
   if (pd.kind === 'harmRes') {
     const t = state.players[pd.target];

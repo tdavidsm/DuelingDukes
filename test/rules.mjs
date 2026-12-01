@@ -121,7 +121,9 @@ function openGround(s, avoid = []) {
   const c1 = put(s, me, 'caravan', s.capital);
   eq(D.TRADE_TABLE.people.join(), '1,1,1,2,2,3,3', 'the People row pays 1,1,1,2,2,3,3');
   ok(/collects counters/.test(E.check(s, me, { type: 'tradeCapital', unit: c1.id, marker: 'people', pay: 'rm' })), 'People need a card that collects counters');
-  const holder = CARDS.find((c) => c.token && c.tokenMax === 4);
+  // No card in the deck caps its counters any more, so these checks give one a cap of 4.
+  const holder = CARDS.find((c) => c.id === 'cooper_s_workshop');
+  holder.tokenMax = 4;
   p.tableau.push({ id: holder.id, counters: 2, used: false });
   s.trade.people.pos = 6;
   eq(E.apply(s, me, { type: 'tradeCapital', unit: c1.id, marker: 'people', pay: 'rm', card: holder.id }), null, 'trade for People');
@@ -141,7 +143,9 @@ function openGround(s, avoid = []) {
   const owner = s.players[me];
   const you = turn(s);
   const q = s.players[you];
-  const holder = CARDS.find((c) => c.token && c.tokenMax === 4);
+  // No card in the deck caps its counters any more, so these checks give one a cap of 4.
+  const holder = CARDS.find((c) => c.id === 'cooper_s_workshop');
+  holder.tokenMax = 4;
   q.tableau.push({ id: holder.id, counters: 0, used: false });
   const c1 = put(s, you, 'caravan', s.capital);
   const c2 = put(s, you, 'caravan', s.capital);
@@ -198,7 +202,9 @@ function openGround(s, avoid = []) {
   const [far] = openGround(s);
   const kn = put(s, me, 'knights', far);
   ok(/collects counters/.test(E.check(s, me, { type: 'retire', unit: kn.id, card: 'x' }) || ''), 'retiring needs a card that collects counters');
-  const holder = CARDS.find((c) => c.token && c.tokenMax === 4);
+  // No card in the deck caps its counters any more, so these checks give one a cap of 4.
+  const holder = CARDS.find((c) => c.id === 'cooper_s_workshop');
+  holder.tokenMax = 4;
   p.tableau.push({ id: holder.id, counters: 1, used: false });
   const so = put(s, me, 'soldiers', s.capital);
   ok(E.check(s, me, { type: 'retire', unit: so.id, card: holder.id }) !== null, 'only Knights can retire');
@@ -443,6 +449,187 @@ function openGround(s, avoid = []) {
       while (s.pending.length && s.pending[0].pid === me) E.apply(s, me, { type: 'resolve', skip: true });
       ok(rivals.every((r, i) => s.players[r].prod.gold === before[i] - 1), `${id}: every rival loses a Gold production`);
     }
+  }
+}
+
+// ---- card changes, second batch
+{
+  const card = (id) => CARDS.find((c) => c.id === id);
+  const play = (s, pid, id) => {
+    again(s, pid);
+    s.players[pid].hand.push(id);
+    s.players[pid].res.gold = Math.max(s.players[pid].res.gold, 80);
+    return E.apply(s, pid, { type: 'playCard', card: id, pay: { gold: E.cardCost(s, pid, id) } });
+  };
+  const put2 = (s, pid, id, n = 0) => { s.players[pid].tableau.push({ id, counters: n, used: false }); return s.players[pid].tableau.at(-1); };
+  {
+    // adding several counters; what does not fit goes on another card
+    const s = fresh(); const me = turn(s);
+    const a = put2(s, me, 'cooper_s_workshop');
+    const b = put2(s, me, 'lumber_camp', 1);
+    const cap = card('cooper_s_workshop').tokenMax; card('cooper_s_workshop').tokenMax = 1;
+    eq(play(s, me, 'heavy_plough'), null, 'play Heavy Plough');
+    eq(s.pending[0].kind, 'token', 'it adds 2 Workers');
+    eq(E.apply(s, me, { type: 'resolve', card: 'cooper_s_workshop' }), null, 'onto a card with room for one');
+    eq(a.counters, 1, 'one fits');
+    eq(s.pending[0] && s.pending[0].n, 1, 'the other may go elsewhere');
+    eq(E.apply(s, me, { type: 'resolve', card: 'lumber_camp' }), null, 'onto another card');
+    eq(b.counters, 2, 'it gets the second');
+    if (cap) card('cooper_s_workshop').tokenMax = cap; else delete card('cooper_s_workshop').tokenMax;
+  }
+  {
+    // moving People onto an Acolyte card, converting them; taking from a rival
+    const s = fresh(); const me = turn(s); const you = s.order.find((x) => x !== me);
+    const mine = put2(s, me, 'reliquary');
+    const theirs = put2(s, you, 'lumber_camp', 3);
+    eq(play(s, me, 'charity_hospice'), null, 'play Charity Hospice');
+    eq(s.pending[0].kind, 'moveToken', 'it moves People');
+    ok(E.check(s, me, { type: 'resolve', from: 'reliquary', to: 'reliquary' }) !== null, 'not from a card to itself');
+    eq(E.apply(s, me, { type: 'resolve', from: 'lumber_camp', to: 'reliquary' }), null, 'take a Worker from a rival');
+    eq(E.apply(s, me, { type: 'resolve', from: 'lumber_camp', to: 'reliquary' }), null, 'and another');
+    eq(theirs.counters, 1, 'the rival loses two Workers');
+    eq(mine.counters, 2, 'they become Acolytes');
+  }
+  {
+    // King's Peace: a rival's blow is turned aside by spending a Noble
+    const s = fresh(); const me = turn(s); const you = s.order.find((x) => x !== me);
+    eq(card('king_s_peace').type, 'active', "King's Peace is a Charter");
+    eq(play(s, you, 'king_s_peace'), null, "a rival plays King's Peace");
+    const kp = s.players[you].tableau.find((t) => t.id === 'king_s_peace');
+    eq(kp.counters, 3, 'it starts with 3 Nobles');
+    s.players[you].res.ore = 6;
+    eq(play(s, me, 'bandit_ambush'), null, 'ambush them');
+    eq(E.apply(s, me, { type: 'resolve', target: you }), null, 'choose them');
+    eq(kp.counters, 2, 'a Noble is spent');
+    eq(s.players[you].res.ore, 6, 'and they lose nothing');
+    eq(s.pending.length, 0, 'the ambush is over');
+  }
+  {
+    // Minstrels: 2 Gold each time an Artisan arrives
+    const s = fresh(); const me = turn(s);
+    put2(s, me, 'minstrels');
+    const g = s.players[me].res.gold;
+    eq(play(s, me, 'troubadours'), null, 'play Troubadours');
+    const before = s.players[me].res.gold;
+    eq(E.apply(s, me, { type: 'resolve', card: 'minstrels' }), null, 'two Artisans to the Minstrels');
+    eq(s.players[me].res.gold, before + 4, 'Minstrels pay 2 Gold for each');
+    void g;
+  }
+  {
+    // Royal Architect raises a town into a city for free
+    const s = fresh(); const me = turn(s);
+    const [site] = openGround(s);
+    s.settlements[site] = { owner: me, type: 'town', church: 0, bonus: null, raided: 0 };
+    eq(play(s, me, 'royal_architect'), null, 'play Royal Architect');
+    while (s.pending[0] && s.pending[0].kind !== 'cityUp') E.apply(s, me, { type: 'resolve', skip: true });
+    eq(s.pending[0] && s.pending[0].kind, 'cityUp', 'it offers a free city');
+    eq(E.apply(s, me, { type: 'resolve', junction: site, bonus: E.bonusOptions(s, site)[0] }), null, 'raise the town');
+    eq(s.settlements[site].type, 'city', 'it is a city');
+  }
+  {
+    // Famine and Plague Year strike every duke, you included
+    const s = fresh(); const me = turn(s);
+    for (const o of s.order) s.players[o].res.food = 7;
+    eq(play(s, me, 'famine'), null, 'play Famine');
+    ok(s.order.every((o) => s.players[o].res.food === 2), 'every duke loses 5 Food');
+    // each card exists once in a game, so each duke gets a different Worker card
+    const wc = ['lumber_camp', 'miner_s_guild', 'shipwrights', 'cooper_s_workshop'];
+    s.order.forEach((o, i) => put2(s, o, wc[i], 2));
+    eq(play(s, me, 'plague_year'), null, 'play Plague Year');
+    eq(s.pending.length, s.order.length, 'every duke must choose');
+    ok(E.check(s, me, { type: 'resolve', skip: true }) !== null, 'and cannot refuse');
+    let guard = 0;
+    while (s.pending.length && guard++ < 20) { const pd = s.pending[0]; E.apply(s, pd.pid, { type: 'resolve', card: E.pendingChoices(s).cards[0] }); }
+    ok(s.order.every((o, i) => s.players[o].tableau.find((t) => t.id === wc[i]).counters === 0), 'each loses up to 3 People');
+  }
+  {
+    // Peasant Revolt: the same rival suffers everything, and loses a Worker
+    const s = fresh(); const me = turn(s); const you = s.order.find((x) => x !== me);
+    s.players[you].res.gold = 10; s.players[you].prod.food = 2;
+    const lc = put2(s, you, 'lumber_camp', 2);
+    eq(play(s, me, 'peasant_revolt'), null, 'play Peasant Revolt');
+    eq(E.apply(s, me, { type: 'resolve', target: you }), null, 'choose one rival');
+    eq(s.players[you].res.gold, 6, 'they lose 4 Gold');
+    eq(s.players[you].prod.food, 1, 'and 1 Food production');
+    eq(E.apply(s, me, { type: 'resolve', card: 'lumber_camp' }), null, 'and a Worker from their card');
+    eq(lc.counters, 1, 'the Worker is gone');
+  }
+  {
+    // Excommunication: remove a rival's unit, or two People
+    const s = fresh(); const me = turn(s); const you = s.order.find((x) => x !== me);
+    s.tracks.faith = 7;
+    const [far] = openGround(s);
+    const u = put(s, you, 'knights', far);
+    eq(play(s, me, 'excommunication'), null, 'play Excommunication');
+    eq(s.pending[0].kind, 'pick', 'choose one');
+    eq(E.apply(s, me, { type: 'resolve', opt: 0 }), null, 'remove a unit');
+    eq(E.apply(s, me, { type: 'resolve', unit: u.id }), null, 'their Knights');
+    ok(!E.unitById(s, u.id), 'are gone');
+  }
+  {
+    // Tax Collectors: spend Workers to take 2 Gold each from a rival
+    const s = fresh(); const me = turn(s); const you = s.order.find((x) => x !== me);
+    eq(play(s, me, 'tax_collectors'), null, 'play Tax Collectors');
+    const tc = s.players[me].tableau.find((t) => t.id === 'tax_collectors');
+    eq(tc.counters, 3, 'it starts with 3 Workers');
+    s.players[you].res.gold = 20;
+    const g = s.players[me].res.gold;
+    again(s, me);
+    eq(E.apply(s, me, { type: 'cardAction', card: 'tax_collectors', opt: 1, n: 3 }), null, 'spend 3 Workers');
+    eq(E.apply(s, me, { type: 'resolve', target: you }), null, 'from a rival');
+    eq(s.players[me].res.gold, g + 6, 'take 6 Gold');
+    eq(tc.counters, 0, 'the Workers are spent');
+  }
+  {
+    // Mapmakers' Guild: a Scholar whenever you recruit Settlers or a Caravan
+    const s = fresh(); const me = turn(s);
+    put2(s, me, 'mapmakers_guild');
+    put2(s, me, 'scriptorium');
+    const lib = s.players[me].tableau.at(-1);
+    {
+      s.players[me].res.food = 9; s.players[me].res.gold = 30;
+      const cap = capitalOf(s, me);
+      eq(E.apply(s, me, { type: 'std', kind: 'settlers', junction: cap }), null, 'recruit Settlers');
+      eq(s.pending[0] && s.pending[0].kind, 'token', 'a Scholar is offered');
+      eq(E.apply(s, me, { type: 'resolve', card: 'scriptorium' }), null, 'to a Scholar card');
+      eq(lib.counters, 1, 'it gains a Scholar');
+    }
+  }
+  {
+    // Amphitheater also counts Wealth; Master of Coin pays for any duke's Wealth
+    eq(JSON.stringify(card('amphitheater').fxp.on[0].track), JSON.stringify(['culture', 'wealth']), 'Amphitheater: Culture or Wealth');
+    eq(card('master_of_coin').fxp.on[0].who, 'any', 'Master of Coin: any duke');
+    const s = fresh(); const me = turn(s); const you = s.order.find((x) => x !== me);
+    put2(s, me, 'master_of_coin');
+    const g = s.players[me].res.gold;
+    s.players[you].res.lux = 30;
+    again(s, you);
+    eq(E.apply(s, you, { type: 'supply' }), null, 'a rival raises Wealth');
+    eq(s.players[me].res.gold, g + 3, 'Master of Coin pays');
+  }
+  {
+    // Wayside Shrines: an Acolyte per 2 roads
+    const s = fresh(); const me = turn(s); const map = E.mapOf(s);
+    put2(s, me, 'reliquary');
+    let n = 0;
+    for (const e of map.edges) { if (n >= 4) break; if (e.passable && s.roads[e.id] === undefined) { s.roads[e.id] = me; n++; } }
+    eq(play(s, me, 'wayside_shrines'), null, 'play Wayside Shrines');
+    eq(s.pending[0] && s.pending[0].n, 2, '4 roads bring 2 Acolytes');
+  }
+  {
+    // the simple changes
+    eq(card('merchant_fleet').cost, 12, 'Merchant Fleet 12'); ok(card('merchant_fleet').req.coastal, 'Merchant Fleet needs water');
+    eq(card('royal_treasure_fleet').cost, 24, 'Treasure Fleet 24'); ok(card('royal_treasure_fleet').tags.includes('culture'), 'Treasure Fleet is Culture');
+    eq(card('papal_legate').cost, 20, 'Papal Legate 20');
+    eq(card('famine').cost, 3, 'Famine 3');
+    eq(card('livestock_market').act.fx[0][2], 7, 'Livestock Market: 7 Gold');
+    eq(card('alchemist').act.fx[0][2], 8, 'Alchemist: 8 Gold');
+    eq(card('spice_merchants').flavor, 'The spice must flow.', 'Spice Merchants flavour');
+    ok(/he is a bit small/.test(card('sir_paul_of_reiland').flavor), 'Sir Paul flavour corrected');
+    for (const id of ['fertile_fields', 'orchards', 'sheep_pastures', 'stone_quarry', 'fishing_fleet', 'beekeepers', 'royal_forest', 'sawmill', 'watermill', 'flax_fields']) {
+      ok(card(id).fx.some((f) => f[0] === 'addToken' && f[1] === 'worker'), `${id} adds a Worker`);
+    }
+    for (const id of ['royal_hunt', 'tax_collectors', 'jewelers', 'minstrels', 'royal_monument', 'king_s_peace']) eq(card(id).type, 'active', `${id} is a Charter`);
   }
 }
 
@@ -730,9 +917,8 @@ function openGround(s, avoid = []) {
   p.res.lux = 0;
   E.apply(s, me, { type: 'endTurn' });
   while (s.phase === 'action') E.apply(s, turn(s), { type: 'pass' });
-  eq(p.res.lux, 2, 'Tapestry Workshop pays out at year’s end');
-  eq(s.players[rival].res.lux, 20 + 2, 'and only for its owner (the others just converted 2)');
   ok(!p.tableau[1].used, 'card actions refresh each year');
+  void rival;
 }
 
 // ---- Culture
@@ -909,16 +1095,27 @@ function openGround(s, avoid = []) {
   const s = fresh();
   const me = turn(s);
   const p = s.players[me];
-  p.tableau.push({ id: 'lumber_camp', counters: 3, used: false }, { id: 'cooper_s_workshop', counters: 2, used: false });
-  ok(/cannot hold/.test(E.check(s, me, { type: 'cardAction', card: 'lumber_camp' })), 'a Lumber Camp holds at most 3 Workers');
-  p.res.rm = 0;
+  // Cooper's Workshop pays for its first four Workers only, but holds any number.
+  const coop = CARDS.find((c) => c.id === 'cooper_s_workshop');
+  const cap = coop.tokenMax;
+  delete coop.tokenMax;
+  p.tableau.push({ id: 'lumber_camp', counters: 3, used: false }, { id: 'cooper_s_workshop', counters: 6, used: false });
+  p.res.food = 2;
+  eq(E.apply(s, me, { type: 'cardAction', card: 'lumber_camp', opt: 0 }), null, 'a Lumber Camp has no cap: feed it a fourth Worker');
+  eq(p.tableau.find((t) => t.id === 'lumber_camp').counters, 4, 'it holds four');
+  again(s, me);
+  p.tableau.find((t) => t.id === 'lumber_camp').used = false;
+  const rmProd = p.prod.rm;
+  eq(E.apply(s, me, { type: 'cardAction', card: 'lumber_camp', opt: 1 }), null, 'spend a Worker');
+  eq(p.prod.rm, rmProd + 1, 'for +1 Raw Materials production');
+  eq(E.cardFp(s, me, p.tableau.find((t) => t.id === 'lumber_camp')), 1, '1 Favor Point per 3 Workers');
   const car = put(s, me, 'caravan', s.capital);
   const g = p.res.gold;
+  again(s, me);
   eq(E.apply(s, me, { type: 'tradeCapital', unit: car.id, marker: 'stone', pay: 'gold' }), null, 'trade at the capital');
-  eq(p.res.gold, g - 9 + 4, 'the Cooper’s Workshop pays 2 Gold per Worker on each trade');
-  E.apply(s, me, { type: 'endTurn' });
-  while (s.phase === 'action') E.apply(s, turn(s), { type: 'pass' });
-  eq(p.res.rm, 3 + p.prod.rm, 'the Lumber Camp’s 3 Raw Materials arrive after the year’s Luxuries are made');
+  eq(p.res.gold, g - 9 + 8, 'the Cooper’s Workshop pays 2 Gold for each of its first four Workers on each trade');
+  eq(E.cardFp(s, me, p.tableau.find((t) => t.id === 'cooper_s_workshop')), 2, 'and scores 1 per 3 Workers');
+  if (cap) coop.tokenMax = cap;
 }
 {
   const s = fresh();

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import * as E from '../js/engine/engine.js';
 import * as D from '../js/engine/data.js';
 import { botAction } from '../js/engine/bot-expert.js';
+import { CARD_BY_ID } from '../js/engine/cards.js';
 function fixture() {
   const s = E.createGame({ players: [0, 1].map(i => ({ id: 'p' + i, name: 'Bot ' + i, color: D.PLAYER_COLORS[i].id })), seed: 77 });
   while (s.phase !== 'action') {
@@ -32,9 +33,14 @@ function choose(s) {
 }
 {
   const s = fixture(), pid = s.turn.pid;
-  s.players[pid].tableau = [{ id: 'shipwrights', counters: 3, used: false }];
+  // No card in the deck caps its counters any more (Shipwrights lost its cap of 3),
+  // so this check gives Cooper's Workshop, whose only action buys a counter, a cap of 3.
+  const cooper = CARD_BY_ID.cooper_s_workshop;
+  cooper.tokenMax = 3;
+  s.players[pid].tableau = [{ id: 'cooper_s_workshop', counters: 3, used: false }];
   s.players[pid].res.rm = 2;
   assert.notEqual(choose(s).type, 'cardAction', 'do not pay for counters on a full card');
+  delete cooper.tokenMax;
 }
 {
   const s = fixture(), pid = s.turn.pid;
