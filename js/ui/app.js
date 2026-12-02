@@ -226,7 +226,7 @@ function renderLobby() {
     box.append(h('div', { class: 'difficulty-control' },
       h('label', { class: 'label', for: 'ai-difficulty' }, 'Computer difficulty: ', difficultyName),
       difficulty,
-      h('div', { class: 'difficulty-labels', 'aria-hidden': 'true' }, DIFFICULTIES.map(d => h('span', {}, d.name))),
+      h('div', { class: 'difficulty-labels', 'aria-hidden': 'true' }, DIFFICULTIES.map((d, i) => h('span', { style: { left: `${(i / (DIFFICULTIES.length - 1)) * 100}%` } }, d.name))),
       difficultyDescription,
       h('p', { class: 'fine' }, 'Applies to all computer dukes at this table. Every difficulty follows the same rules.')));
     const style = h('select', { class: 'field', id: 'map-style', onchange: () => s.setStyle(style.value) },

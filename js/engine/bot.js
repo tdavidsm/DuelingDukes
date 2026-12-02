@@ -2,13 +2,40 @@
 import { botAction as easy } from './bot-easy.js';
 import { botAction as hard, fallbackAction } from './bot-hard.js';
 import { botAction as expert } from './bot-expert.js';
-import { normalizeDifficulty } from './difficulty.js';
+import { normalizeDifficulty, BLENDS } from './difficulty.js';
+import { hashSeed } from './rng.js';
 import * as E from './engine.js';
 import * as D from './data.js';
 export { fallbackAction };
 
+const LEVELS = { easy, hard, expert };
+
 export function botAction(state, pid, difficulty = state.players[pid].botDifficulty) {
-  return rulesAdapter(state, pid) || { easy, hard, expert }[normalizeDifficulty(difficulty)](state, pid);
+  const forced = rulesAdapter(state, pid);
+  if (forced) return forced;
+  const a = LEVELS[levelFor(state, pid, normalizeDifficulty(difficulty))](state, pid);
+  // While only Power holds the game open, the regiments march under powerStall's
+  // orders alone: a level that would march them home instead ends its turn.
+  if (a && a.type === 'move' && stalled(state) && state.phase === 'action' && !state.pending.length) {
+    const u = E.unitById(state, a.unit);
+    if (u && D.UNITS[u.type].str > 0) return state.turn.n > 0 ? { type: 'endTurn' } : { type: 'pass' };
+  }
+  return a;
+}
+
+const stalled = (state) => state.tracks.power < D.TRACKS.power.max
+  && D.END_TRACKS.filter((t) => t !== 'power').every((t) => state.tracks[t] >= D.TRACKS[t].max);
+
+// Which frozen level plays this duke's decisions right now. An in-between level
+// switches only from one year to the next, so each plan is carried through by
+// one mind. The coin is a hash of things every player can see (the duke, the
+// year and the map), so the choice is repeatable and uses no hidden information.
+export function levelFor(state, pid, difficulty, share) {
+  const blend = BLENDS[difficulty];
+  if (!blend) return difficulty;
+  const p = share ?? blend.share;
+  const roll = ((hashSeed(`${difficulty}|${pid}|${state.year}|${state.seed}`) >>> 0) % 10000) / 10000;
+  return roll < p ? blend.stronger : blend.weaker;
 }
 
 // Rules added after an opponent level was frozen. The frozen levels are never
@@ -34,6 +61,54 @@ function rulesAdapter(state, pid) {
     if (u.owner !== pid || u.type !== 'soldiers' || u.at !== state.capital) continue;
     const a = { type: 'std', kind: 'knights', unit: u.id };
     if (E.check(state, pid, a) === null) return a;
+  }
+  return powerStall(state, pid);
+}
+
+// When every other track the game needs is full, only Power keeps the game
+// going, and it can only rise through Knights donated at the kingdom's
+// capital. Levels written before that rule may keep their regiments at home
+// for ever (Knights and Soldiers fighting each other year after year), so here
+// every level marches its regiments to the capital, knights them and donates.
+function powerStall(state, pid) {
+  if (!stalled(state)) return null;
+  const mine = state.units.filter((u) => u.owner === pid && D.UNITS[u.type].str > 0);
+  for (const u of mine) {
+    if (u.type === 'knights' && u.at === state.capital) {
+      const a = { type: 'donate', unit: u.id };
+      if (E.check(state, pid, a) === null) return a;
+    }
+  }
+  const map = E.mapOf(state);
+  const dist = new Map([[state.capital, 0]]);
+  const q = [state.capital];
+  while (q.length) {
+    const cur = q.shift();
+    for (const nb of map.junctions[cur].adj) {
+      if (dist.has(nb) || !map.edges[map.edgeOf(cur, nb)].passable) continue;
+      dist.set(nb, dist.get(cur) + 1);
+      q.push(nb);
+    }
+  }
+  for (const u of mine) {
+    if (u.at === state.capital) continue;
+    const here = dist.get(u.at) ?? 99;
+    let best = null;
+    for (const j of E.reach(state, u).keys()) {
+      const d = dist.get(j) ?? 99;
+      if (d < here && (best === null || d < (dist.get(best) ?? 99))) best = j;
+    }
+    if (best !== null) {
+      const a = { type: 'move', unit: u.id, to: best };
+      if (E.check(state, pid, a) === null) return a;
+    }
+  }
+  // No regiment at all: raise one, so the duke can still help end the game.
+  if (!mine.length) {
+    for (const j of E.recruitSpots(state, pid)) {
+      const a = { type: 'std', kind: 'soldiers', junction: j };
+      if (E.check(state, pid, a) === null) return a;
+    }
   }
   return null;
 }

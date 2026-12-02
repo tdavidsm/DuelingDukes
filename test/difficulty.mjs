@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import * as E from '../js/engine/engine.js';
-import { botAction } from '../js/engine/bot.js';
+import { botAction, levelFor } from '../js/engine/bot.js';
 import { botAction as easy } from '../js/engine/bot-easy.js';
 import { botAction as hard } from '../js/engine/bot-hard.js';
 import { botAction as expert } from '../js/engine/bot-expert.js';
 import { HostSession } from '../js/net.js';
-import { DIFFICULTIES, normalizeDifficulty } from '../js/engine/difficulty.js';
+import { DIFFICULTIES, BLENDS, normalizeDifficulty } from '../js/engine/difficulty.js';
 const storage = new Map();
 globalThis.localStorage = { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v), removeItem: k => storage.delete(k) };
 globalThis.location = { search: '' };
@@ -29,7 +29,8 @@ for (const level of DIFFICULTIES) {
   while (state.phase !== 'action') {
     const pid = E.waitingOn(state)[0];
     const a = botAction(state, pid);
-    assert.deepEqual(a, { easy, hard, expert }[level.id](state, pid));
+    // a blended level plays as one of its two neighbours, chosen for the whole year
+    assert.deepEqual(a, { easy, hard, expert }[levelFor(state, pid, level.id)](state, pid));
     assert.equal(E.apply(state, pid, a), null);
   }
   for (let i = 0; i < 60; i++) {
@@ -47,6 +48,23 @@ for (const level of DIFFICULTIES) {
   resumed.leave(); session.leave();
 }
 assert.equal(normalizeDifficulty('unknown'), 'hard');
+// The in-between levels sit between their neighbours, and pick one for a whole year at a time.
+assert.deepEqual(DIFFICULTIES.map((d) => d.id), ['easy', 'squire', 'hard', 'marshal', 'expert']);
+{
+  const s = E.createGame({ players: [0, 1].map((i) => ({ id: 'p' + i, name: 'B' + i, color: 'red' })), seed: 5 });
+  for (const [id, b] of Object.entries(BLENDS)) {
+    const seen = new Set();
+    for (let y = 1; y <= 40; y++) {
+      s.year = y;
+      const first = levelFor(s, 'p1', id);
+      assert(first === b.weaker || first === b.stronger, `${id} plays as one of its neighbours`);
+      for (let k = 0; k < 3; k++) assert.equal(levelFor(s, 'p1', id), first, `${id} keeps one level for the whole year`);
+      assert.equal(levelFor(E.viewFor(s, 'p0'), 'p1', id), first, `${id} decides from public information`);
+      seen.add(first);
+    }
+    assert.equal(seen.size, 2, `${id} plays as both neighbours over the years`);
+  }
+}
 // Old games have neither the lobby field nor per-player difficulty.
 const saved = JSON.parse(storage.get('duelingdukes.host'));
 delete saved.difficulty;

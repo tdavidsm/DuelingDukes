@@ -481,9 +481,17 @@ h1, h2, h3, h4 { font-family: var(--display); letter-spacing: 0.04em; margin: 0;
 }
 .rules-tutorial { display: flex; align-items: center; gap: 12px; justify-content: space-between; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 10px; border: 1px solid var(--gold); border-radius: 8px; background: rgba(220,174,76,.1); }
 
-/* A three-step difficulty meter, usable with mouse, touch or keyboard. */
+/* A five-step difficulty meter, usable with mouse, touch or keyboard. */
 .difficulty-control { margin: 1.25rem 0; padding: 1rem; border: 1px solid var(--border, #806c4c); border-radius: .5rem; }
 #ai-difficulty { width: 100%; min-height: 2.75rem; margin: .25rem 0; accent-color: #b98b28; cursor: pointer; }
 #ai-difficulty:focus-visible { outline: 2px solid #e2b33c; outline-offset: 3px; }
-.difficulty-labels { display: flex; justify-content: space-between; font-size: .875rem; gap: .5rem; }
+/* Each name sits under its own stop on the slider. */
+.difficulty-labels { position: relative; height: 1.5em; font-size: .875rem; margin: 0 .55rem; }
+.difficulty-labels span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.difficulty-labels span:first-child { transform: translateX(-.55rem); }
+.difficulty-labels span:last-child { transform: translateX(calc(-100% + .55rem)); }
+@media (max-width: 520px) {
+  .difficulty-labels { height: 2.9em; font-size: .8rem; }
+  .difficulty-labels span:nth-child(even) { top: 1.4em; }
+}
 .difficulty-control .fine { margin-bottom: 0; }
