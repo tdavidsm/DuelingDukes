@@ -362,6 +362,9 @@ function handCard(pl, c, myTurn) {
       render();
     };
   }
+  if (myTurn && !p && state.phase === 'producing' && d.group === 'starter' && ui.choices) {
+    return cardFace(c.id, { size: 'md', cls: 'producing', pick: ui.choices[c.u][0], onPick: (r) => { ui.choices[c.u][0] = r; ui.aim = null; render(); } });
+  }
   if (myTurn && !p && state.phase === 'producing' && d.kind === 'resource' && ui.choices && d.produce.length) {
     cls = 'producing';
     choice = h('div', { class: 'choice' }, d.produce.map((opts, k) => {

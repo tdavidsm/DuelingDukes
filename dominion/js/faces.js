@@ -59,8 +59,37 @@ export function costEl(cost, pl = null) {
   return row;
 }
 
-export function cardFace(id, { count = null, size = '', cls = '', onclick = null, cost = null, pl = null, badge = null, choice = null } = {}) {
+// The starting Resources: cut corner to corner, one big icon on each half, the
+// lower one upside down as on a playing card. No words. With `onPick`, each half
+// is a button; `pick` marks the chosen half.
+export function splitFace(id, { size = '', cls = '', onclick = null, pick = null, onPick = null, count = null } = {}) {
   const d = CARD[id];
+  const [a, b] = d.produce[0];
+  const half = (r, which) => {
+    const el = h('div', {
+      class: `sp-half sp-${which} res-${r}` + (pick ? (pick === r ? ' on' : ' off') : ''),
+      title: RES_NAME[r],
+      role: onPick ? 'button' : null,
+      tabindex: onPick ? 0 : null,
+      'aria-pressed': onPick ? String(pick === r) : null,
+      onclick: onPick ? (e) => { e.stopPropagation(); onPick(r); } : null,
+    }, h('span', { class: 'sp-icon' }, icon(r)));
+    if (onPick) el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onPick(r); } });
+    return el;
+  };
+  const el = h('div', {
+    class: `card split ${size} ${cls}` + (pick ? ' picked' : ''), title: `${RES_NAME[a]} or ${RES_NAME[b]}`,
+    onclick, role: onclick ? 'button' : null, tabindex: onclick ? 0 : null, 'aria-label': `Resource: ${RES_NAME[a]} or ${RES_NAME[b]}`,
+  },
+  half(a, 'a'), half(b, 'b'),
+  h('div', { class: 'sp-line', html: '<svg viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><line x1="100" y1="0" x2="0" y2="140" /></svg>' }));
+  if (count !== null) el.append(h('div', { class: 'c-count' + (count === 0 ? ' empty' : '') }, String(count)));
+  return el;
+}
+
+export function cardFace(id, { count = null, size = '', cls = '', onclick = null, cost = null, pl = null, badge = null, choice = null, pick = null, onPick = null } = {}) {
+  const d = CARD[id];
+  if (d.group === 'starter') return splitFace(id, { size, cls, onclick, pick, onPick, count });
   const el = h('div', { class: `card k-${d.kind} g-${d.group} ${size} ${cls}`, onclick, tabindex: onclick ? 0 : null, role: onclick ? 'button' : null, title: d.name },
     h('div', { class: 'c-top' }, h('span', { class: 'c-name' + (d.name.length > 15 ? ' long' : '') }, d.name)),
     h('div', { class: 'c-art' }, h('img', { src: ART + d.art + '.webp', alt: '', loading: 'lazy', draggable: 'false' })),
