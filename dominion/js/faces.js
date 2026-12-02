@@ -97,14 +97,19 @@ export function splitFace(id, { size = '', cls = '', onclick = null, pick = null
 export function cardFace(id, { count = null, size = '', cls = '', onclick = null, cost = null, pl = null, badge = null, choice = null, pick = null, onPick = null } = {}) {
   const d = CARD[id];
   if (d.group === 'starter') return splitFace(id, { size, cls, onclick, pick, onPick, count });
-  const el = h('div', { class: `card k-${d.kind} g-${d.group} ${size} ${cls}`, onclick, tabindex: onclick ? 0 : null, role: onclick ? 'button' : null, title: d.name },
+  installSprite();
+  // Favor Points: a number on a wax seal, sitting on the top edge of the text box
+  const fpSeal = d.fp || d.fpPer
+    ? h('div', { class: 'c-fp' + (d.fp ? '' : ' per'), title: d.fp ? `${d.fp} Favor Point${d.fp > 1 ? 's' : ''}` : 'Favor Points per card' },
+      h('span', { class: 'c-fp-seal', html: svgUse('seal') }), h('span', { class: 'c-fp-n' }, d.fp ? String(d.fp) : '★'))
+    : null;
+  const el = h('div', { class: `card k-${d.kind} g-${d.group} ${size} ${cls}` + (fpSeal ? ' has-fp' : ''), onclick, tabindex: onclick ? 0 : null, role: onclick ? 'button' : null, title: d.name },
     h('div', { class: 'c-top' }, h('span', { class: 'c-name' + (d.name.length > 15 ? ' long' : '') }, d.name)),
+    d.group !== 'fool' ? costEl(cost || d.cost, pl) : null,
     h('div', { class: 'c-art' }, h('img', { src: ART + d.art + '.webp', alt: '', loading: 'lazy', draggable: 'false' })),
-    d.group !== 'starter' && d.group !== 'fool' ? costEl(cost || d.cost, pl) : null,
-    h('div', { class: 'c-text' }, cardText(d).map((t) => h('div', {}, rich(t)))),
+    h('div', { class: 'c-body' }, fpSeal,
+      h('div', { class: 'c-text' }, fpSeal ? h('span', { class: 'c-fp-room' }) : null, cardText(d).map((t) => h('div', {}, rich(t))))),
     h('div', { class: 'c-kind' }, kindLabel(d)));
-  if (d.fp) el.append(h('div', { class: 'c-fp', title: d.fp + ' Favor Points' }, String(d.fp)));
-  else if (d.fpPer) el.append(h('div', { class: 'c-fp per', title: 'Favor Points per card' }, '★'));
   if (count !== null) el.append(h('div', { class: 'c-count' + (count === 0 ? ' empty' : '') }, String(count)));
   if (badge) el.append(h('div', { class: 'c-badge' }, badge));
   if (choice) el.append(choice);
