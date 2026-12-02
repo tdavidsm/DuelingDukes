@@ -306,8 +306,26 @@ It applies to every computer duke at the table, including online tables:
 | Level | Opponent |
 | --- | --- |
 | Apprentice | The original AI, preserved in `js/engine/bot-easy.js`. |
+| Squire | Between Apprentice and Duke: each year, Duke plays 40% of the time and Apprentice the rest. |
 | Duke | The previous improved AI that won 90/100 games against the original, preserved in `js/engine/bot-hard.js`. |
+| Marshal | Between Duke and Grandmaster: each year, Grandmaster plays 25% of the time and Duke the rest. |
 | Grandmaster | The newest AI, in `js/engine/bot-expert.js`. |
+
+**The in-between levels.** Squire and Marshal play a whole year at a time as one
+of their two neighbours, so a plan that takes several turns (marching Settlers,
+saving for a card) is carried through by one mind. A weighted coin, hashed from
+the duke, the year and the map seed, picks the level: the same game always plays
+out the same way, and the choice uses nothing a player could not see. Each share
+was tuned so the level sits midway between its neighbours, measured with
+`test/benchmark-blend.mjs` over 400 paired games each way (seeds from 731000):
+
+| Level | Beats the weaker neighbour | Loses to the stronger neighbour |
+| --- | --- | --- |
+| Squire (40% Duke) | Apprentice in 72% of games | Duke wins 72% of games |
+| Marshal (25% Grandmaster) | Duke in 77% of games | Grandmaster wins 75% of games |
+
+Grandmaster's lead builds in a few strong years, which is why Marshal needs only
+a quarter of its years to sit halfway. The shares live in `js/engine/difficulty.js`.
 
 The selection is saved with the game and survives resuming. Existing saves
 without a difficulty continue with Duke. Tutorials use Apprentice after the
@@ -330,6 +348,7 @@ costs. It retains purposeful raiding, title pursuit and honor funding.
 npm run benchmark:expert                 # Grandmaster versus frozen Duke
 node test/benchmark-expert.mjs 100 381000 # an independent seed range
 npm run benchmark                        # Duke versus the original AI
+node test/benchmark-blend.mjs squire 400 # a blended level against both neighbours
 npm test                                 # rules, strategy, saves, all difficulties
 ```
 

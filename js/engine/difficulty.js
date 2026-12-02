@@ -11,7 +11,7 @@ export const DIFFICULTIES = [
 // share of years the stronger level plays, tuned by test/benchmark-blend.mjs.
 export const BLENDS = {
   squire: { weaker: 'easy', stronger: 'hard', share: 0.4 },
-  marshal: { weaker: 'hard', stronger: 'expert', share: 0.5 },
+  marshal: { weaker: 'hard', stronger: 'expert', share: 0.25 },
 };
 export const DEFAULT_DIFFICULTY = 'hard';
 export function normalizeDifficulty(value) {
