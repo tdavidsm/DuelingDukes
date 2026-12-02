@@ -74,14 +74,14 @@ a { color: var(--gold-2); }
 .card.g-victory.k-resource { --k: #7a4f9a; --k-dark: #3a2450; --k-light: #e1c06a; }
 .card.g-basic { --k: #6b5a45; --k-dark: #3b2f22; --k-light: #b8a17c; }
 .card.g-starter { --k: #9a7a3c; --k-dark: #5a4214; --k-light: #e5cd8e; }
-.c-top { display: flex; align-items: center; min-height: 2.1em; padding: 0 1.9em 0 .4em; border-radius: .25em;
+.c-top { flex: none; display: flex; align-items: center; min-height: 2.1em; padding: 0 .4em; border-radius: .25em;
   background: linear-gradient(var(--k-dark), var(--k) 55%, var(--k-dark)); border-top: .08em solid #e8c66a; border-bottom: .08em solid #e8c66a; }
 .c-name { font-family: var(--display); font-weight: 700; color: #fbf0d0; font-size: 1.02em; line-height: 1.02; text-shadow: 0 .07em 0 #000;
   overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .c-name.long { font-size: .86em; }
-.c-art { position: relative; flex: 0 0 3.8em; border-radius: .25em; overflow: hidden; background: #2b1d10; border: .1em solid #1a0f07; box-shadow: 0 0 0 .1em #d9b25a; }
+.c-art { position: relative; flex: 0 1 3.6em; min-height: 2.6em; border-radius: .25em; overflow: hidden; background: #2b1d10; border: .1em solid #1a0f07; box-shadow: 0 0 0 .1em #d9b25a; }
 .c-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.c-cost { display: flex; flex-wrap: wrap; align-items: center; gap: .12em .3em; padding: .12em .3em; min-height: 1.65em; border-radius: .25em;
+.c-cost { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .12em .3em; padding: .12em .3em; min-height: 1.65em; border-radius: .25em;
   background: rgba(20,12,5,.55); color: #fbf0d0; font-weight: 700; }
 .c-cost .ico { width: 1.3em; height: 1.3em; }
 .c-cost .free { font-style: italic; font-weight: 400; opacity: .8; }
@@ -94,10 +94,16 @@ a { color: var(--gold-2); }
 .c-text > div + div { margin-top: .12em; }
 .c-text .ico { width: 1.2em; height: 1.2em; }
 .c-kind { font-size: .72em; text-align: center; color: #fbf0d0; letter-spacing: .08em; text-transform: uppercase; opacity: .85; line-height: 1; padding-bottom: .05em; }
-.c-fp { position: absolute; top: .2em; right: .2em; width: 2.1em; height: 2.1em; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  font-family: var(--display); font-weight: 700; font-size: 1.05em; color: #fff; text-shadow: 0 .06em 0 #000;
-  background: radial-gradient(circle at 35% 30%, #ff8a7a, #cf2e2e 45%, #8f1414); border: .12em solid #4a0606; box-shadow: 0 .1em .25em rgba(0,0,0,.5); }
-.c-fp.per { font-size: .95em; }
+.c-body { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.c-body .c-text { flex: 1 1 auto; }
+.c-fp { position: absolute; top: -1.05em; right: -.05em; width: 2.7em; height: 2.7em; z-index: 2; pointer-events: none; }
+.c-fp-seal { position: absolute; inset: 0; filter: drop-shadow(0 .1em .15em rgba(0,0,0,.55)); }
+.c-fp-seal svg { width: 100%; height: 100%; display: block; }
+.c-fp-n { position: absolute; left: 0; right: 0; top: 46%; transform: translateY(-50%); text-align: center;
+  font-family: var(--display); font-weight: 700; font-size: 1.12em; color: #fff4e0; text-shadow: 0 .06em 0 #3a0505, 0 0 .2em #3a0505; line-height: 1; }
+.c-fp.per .c-fp-n { font-size: .95em; }
+/* keeps the first line of text clear of the seal's lower half */
+.c-fp-room { float: right; width: 2.1em; height: 1.2em; }
 .c-count { position: absolute; bottom: -.45em; right: -.35em; min-width: 2em; height: 2em; padding: 0 .3em; border-radius: 1em; display: flex; align-items: center; justify-content: center;
   background: #21160e; border: .12em solid var(--gold); color: var(--gold-2); font-weight: 700; font-size: 1.05em; z-index: 2; }
 .c-count.empty { border-color: #a23b2e; color: #ffb3a1; }
@@ -107,7 +113,7 @@ a { color: var(--gold-2); }
 .card.sm { font-size: 11px; }
 .card.md { font-size: 12.5px; }
 .card.lg { font-size: 20px; }
-.card.lg .c-art { flex-basis: 5.4em; }
+
 .card[role=button] { cursor: pointer; transition: transform .12s, box-shadow .12s, filter .12s; }
 .card[role=button]:hover { transform: translateY(-3px); }
 .card.gone { filter: grayscale(.85) brightness(.6); }
@@ -276,3 +282,35 @@ section { background: linear-gradient(rgba(51,36,26,.92), rgba(33,22,14,.92)); b
   .inspector { flex-direction: column; align-items: center; }
   .seat { flex-wrap: wrap; }
 }
+
+/* ------------------------------------------------------------------ split Resource cards */
+/* The cut is at exactly 45 degrees through the centre. On a 2:3 card it meets the right edge
+   1/6 of the way down and the left edge 5/6 of the way down, so the whole top edge belongs to
+   the upper resource and the whole bottom edge to the lower one. */
+.card.split { padding: 0; overflow: hidden; background: #1a0f07; gap: 0; display: block;
+  box-shadow: inset 0 0 0 .16em rgba(0,0,0,.35), 0 .2em .6em rgba(0,0,0,.55); }
+.card.split::after { content: ''; position: absolute; inset: .28em; border-radius: .5em; border: .14em solid #d9b25a; pointer-events: none; z-index: 3; }
+.sp-face { position: absolute; inset: 0; transition: transform .45s cubic-bezier(.4, .1, .2, 1); }
+.card.split.flipped .sp-face { transform: rotate(180deg); }
+.sp-half { position: absolute; inset: 0; display: block; transition: filter .15s; }
+.sp-a { clip-path: polygon(0 0, 100% 0, 100% 16.667%, 0 83.333%); }
+.sp-b { clip-path: polygon(100% 16.667%, 100% 100%, 0 100%, 0 83.333%); }
+.sp-half::before { content: ''; position: absolute; inset: 0; opacity: .16;
+  background: repeating-linear-gradient(45deg, rgba(0,0,0,.6) 0 1px, transparent 1px 6px); }
+/* the shadow turns with the icon, so the upside-down one casts it upward */
+.sp-icon { position: absolute; width: 84%; aspect-ratio: 1; display: block; filter: drop-shadow(0 .18em .25em rgba(0,0,0,.55)); }
+.sp-icon .ico { width: 100%; height: 100%; display: block; }
+.sp-a .sp-icon { left: 3%; top: 3%; }
+.sp-b .sp-icon { right: 3%; bottom: 3%; transform: rotate(180deg); }
+/* big enough that the cut clips the icons' corners */
+.sp-line { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.sp-line svg { width: 100%; height: 100%; display: block; }
+.sp-line line { stroke: #f3d68a; stroke-width: 3px; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 1px #000); }
+.res-gold { background: radial-gradient(circle at 30% 25%, #fff1b3, #e9b93a 45%, #8a6410 100%); }
+.res-food { background: radial-gradient(circle at 70% 75%, #c9eba0, #5e9e43 45%, #22501f 100%); }
+.res-stone { background: radial-gradient(circle at 30% 25%, #f3eee2, #b9b09c 45%, #5f594c 100%); }
+.res-ore { background: radial-gradient(circle at 70% 75%, #a3aab4, #4d545e 45%, #1e2126 100%); }
+.res-rm { background: radial-gradient(circle at 30% 25%, #e8c08e, #8f5c2d 45%, #462810 100%); }
+.res-lux { background: radial-gradient(circle at 70% 75%, #e9cff6, #8e4fb8 45%, #3b1666 100%); }
+.card.split .sp-half[role=button] { cursor: pointer; }
+.card.split .sp-half.off[role=button]:hover { filter: brightness(1.12); }

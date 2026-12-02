@@ -103,7 +103,7 @@ M('royal_feast', 'Royal Feast', 'card', { cost: { food: 3, lux: 1, gold: 1 }, fx
 M('papal_legate', 'Papal Legate', 'card', { fp: 1, cost: { lux: 2, gold: 2, stone: 1, sac: ['acolyte'] }, fx: { cards: 2, plays: 2 }, flavor: 'He speaks for Rome, and Rome is listening.' });
 M('engineers_corps', 'Engineers’ Corps', 'card', { cost: { ore: 1, rm: 1, food: 1 }, fx: { plays: 1, res: { stone: 2 } }, flavor: 'Bridges by Tuesday.' });
 M('wandering_peddlers', 'Wandering Peddlers', 'card', { cost: { rm: 1, lux: 1, food: 1 }, fx: { plays: 1, buys: 1, res: { rm: 1, lux: 1 } }, flavor: 'Ribbons, needles, and news from afar.' });
-M('crusade', 'Crusade', 'card', { cost: { ore: 2, food: 1, gold: 1, sac: ['soldiers'] }, fp: 1, fx: { plays: 2, cards: 1, fools: 1 }, flavor: 'They took the cross, and your Fools took their places.' });
+M('crusade', 'Crusade', 'card', { cost: { ore: 2, food: 1, gold: 1, sac: ["soldiers"] }, fp: 1, fx: { plays: 2, fools: 1 }, flavor: 'They took the cross, and your Fools took their places.' });
 
 // Resources
 M('royal_mint', 'Royal Mint', 'resource', { copies: 2, cost: { gold: 2, ore: 1 }, produce: [['gold'], ['gold']], flavor: 'The king’s face, a thousand times a day.' });
@@ -183,7 +183,7 @@ export function cardText(card) {
   if (f.gainBasic) lines.push('Gain a Noble, Acolyte, Worker or Scholar.');
   if (f.gainNoble) lines.push('Gain a Noble.');
   if (f.upgrade === 'any') lines.push('Trade a card in hand for the next in its line.');
-  else if (f.upgrade) lines.push(`Trade ${[].concat(f.upgrade).map((u) => (u === 'soldiers' ? 'Soldiers' : (/^[AEIOU]/.test(CARD[u].name) ? 'an ' : 'a ') + CARD[u].name)).join(' or ')} in your hand for ${[].concat(f.upgrade).map((u) => (UPGRADE[u] === 'knights' ? 'Knights' : 'a ' + CARD[UPGRADE[u]].name)).join(' or ')}.`);
+  else if (f.upgrade) lines.push(`Trade ${[].concat(f.upgrade).map((u) => (u === 'soldiers' ? 'Soldiers' : (/^[AEIOU]/.test(CARD[u].name) ? 'an ' : 'a ') + CARD[u].name)).join(' or ')} in hand for ${[].concat(f.upgrade).map((u) => (UPGRADE[u] === 'knights' ? 'Knights' : 'a ' + CARD[UPGRADE[u]].name)).join(' or ')}.`);
   if (f.fools) lines.push('Each rival gains a Fool.');
   if (f.discard) lines.push('Each rival discards a random card.');
   const p = card.pass || {};
@@ -191,7 +191,7 @@ export function cardText(card) {
   if (p.plays) lines.push(`Each turn: +${p.plays} Play.`);
   if (p.buys) lines.push(`Each turn: +${p.buys} Buy.`);
   if (p.hand) lines.push(`Draw ${HAND_SIZE + p.hand} cards for each new hand.`);
-  if (p.ward) lines.push('Rivals’ cards cannot give you Fools or make you discard.');
+  if (p.ward) lines.push('Rivals’ cards cannot give you Fools or discards.');
   if (p.discount) lines.push(`${p.discount.targets.map((t) => CARD_NAME_PLURAL[t] || t).join(', ')} cost you ${Object.entries(p.discount.res).map(([r, n]) => `${n} ${ic(r)}`).join(' ')} less.`);
   if (p.cycle) lines.push('Each turn you may replace a market card.');
   if (p.keep) lines.push(`Keep up to ${p.keep} unspent resources for your next turn.`);
