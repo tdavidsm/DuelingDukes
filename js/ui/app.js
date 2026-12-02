@@ -75,7 +75,8 @@ function showHome(message) {
           ? h('button', { class: 'btn big', id: 'btn-resume', onclick: () => resumeHost() }, saved.online ? `Resume your table ${saved.code}` : 'Resume your game on this device')
           : null,
         h('button', { class: 'btn big tutorial', id: 'btn-tutorial', onclick: () => startTutorial(getName()) }, 'Learn to play: the tutorial'),
-        h('button', { class: 'btn quiet', onclick: () => modal({ title: 'How to play Dueling Dukes', body: h('div', { class: 'rules', html: rulesHtml() }), wide: true }) }, 'Read the rules')),
+        h('button', { class: 'btn quiet', onclick: () => modal({ title: 'How to play Dueling Dukes', body: h('div', { class: 'rules', html: rulesHtml() }), wide: true }) }, 'Read the rules'),
+        h('a', { class: 'btn big', id: 'btn-variant', href: 'dominion/' }, 'Court & Coffers: the card game variant')),
       h('p', { class: 'fine' }, '2 to 5 dukes. Online tables connect players’ browsers directly; the host’s browser keeps the game, so the host should stay on the page.')));
   clear(root).append(el);
   if (params.get('join')) name.focus();

@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Card gallery · Court &amp; Coffers</title><link rel="stylesheet" href="css/style.css">
+<style>body{padding:16px} .g{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:24px} h2{color:#f3d68a;margin:12px 0}</style></head>
+<body><h1 style="color:#f3d68a">Court &amp; Coffers: every card</h1><div id="out"></div>
+<script type="module">
+import { CARDS } from './js/cards.js';
+import { cardFace } from './js/faces.js';
+const out = document.getElementById('out');
+const groups = [['Starting Resources', 'starter'], ['People', 'basic'], ['Victory cards', 'victory'], ['Fool', 'fool'], ['Market', 'market']];
+for (const [title, g] of groups) {
+  const h = document.createElement('h2'); h.textContent = title; out.append(h);
+  const box = document.createElement('div'); box.className = 'g'; out.append(box);
+  for (const c of CARDS.filter((x) => x.group === g)) box.append(cardFace(c.id, { size: new URLSearchParams(location.search).get('size') || 'sm', count: c.copies > 1 ? c.copies : null }));
+}
+</script></body></html>
