@@ -10,7 +10,7 @@ export const DIFFICULTIES = [
 // neighbouring levels plays that whole year for that duke. `stronger` is the
 // share of years the stronger level plays, tuned by test/benchmark-blend.mjs.
 export const BLENDS = {
-  squire: { weaker: 'easy', stronger: 'hard', share: 0.5 },
+  squire: { weaker: 'easy', stronger: 'hard', share: 0.4 },
   marshal: { weaker: 'hard', stronger: 'expert', share: 0.5 },
 };
 export const DEFAULT_DIFFICULTY = 'hard';
