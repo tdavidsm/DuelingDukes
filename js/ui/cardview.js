@@ -180,17 +180,17 @@ function fxIcons(f, card) {
     case 'harm': return g('', h('span', { class: 'cf-rival' }, num('−' + f[2]), ic(f[1])));
     case 'harmProd': return g('', h('span', { class: 'cf-rival cf-prod' }, num('−' + f[2]), ic(f[1])));
     case 'harmProdAll': return g('', h('span', { class: 'cf-rival cf-prod' }, h('span', { class: 'cf-all' }, 'all'), num('−' + f[2]), ic(f[1])));
-    case 'harmChoose': return g('', h('span', { class: 'cf-rival' }, num('−' + f[1]), h('span', { class: 'cf-any' }, 'any')));
-    case 'exchange': return g('', num(f[1]), h('span', { class: 'cf-any' }, 'any'), h('span', { class: 'cf-arrow' }, '➜'), num(f[1]), h('span', { class: 'cf-any' }, 'any'));
+    case 'harmChoose': return g('', h('span', { class: 'cf-rival' }, num('−' + f[1]), ic('anyres', 'one kind of goods you choose')));
+    case 'exchange': return g('', num(f[1]), ic('anyres', 'any resource'), h('span', { class: 'cf-arrow' }, '➜'), num(f[1]), ic('anyres', 'any other resource'));
     case 'waterRoads': return g('', num('≤' + f[1]), ic('road'), h('span', { class: 'cf-water', title: 'beside water' }, '≈'));
     case 'promote': return g('', ic('soldiers'), h('span', { class: 'cf-arrow' }, '➜'), ic('knights'));
     case 'sacrifice': return g('', num('−1'), ic('soldiers'), h('span', { class: 'cf-per' }, '/'), ic('knights'));
-    case 'addToken': return g('', num('+' + (f[2] || 1)), f[1] === 'any' ? h('span', { class: 'cf-any' }, 'people') : ic('tok-' + f[1]));
+    case 'addToken': return g('', num('+' + (f[2] || 1)), f[1] === 'any' ? ic('people', 'any People') : ic('tok-' + f[1]));
     case 'addTokenPer': return g('', num('+' + (f[2] || 1)), ic('tok-' + f[1]), h('span', { class: 'cf-per' }, '/'), f[4] > 1 ? num(f[4]) : null, ic(whatIcon(f[3])));
-    case 'moveToken': return g('cf-move', h('span', { class: 'cf-rival cf-soft' }, f[2] > 1 ? num(f[2]) : null, f[3] && f[3] !== 'any' ? ic('tok-' + f[3]) : h('span', { class: 'cf-any' }, 'people')), h('span', { class: 'cf-arrow' }, '➜'), f[1] === 'any' ? h('span', { class: 'cf-any' }, 'people') : ic('tok-' + f[1]));
-    case 'removeTokens': return g('', h('span', { class: 'cf-rival' }, num('−' + f[1]), h('span', { class: 'cf-any' }, 'people')));
-    case 'loseEvery': return g('', h('span', { class: 'cf-rival cf-prod' }, h('span', { class: 'cf-all' }, 'all'), num('−' + f[1]), h('span', { class: 'cf-any' }, 'people')));
-    case 'harmEvery': return g('', h('span', { class: 'cf-rival cf-prod' }, h('span', { class: 'cf-all' }, 'all'), num('−' + f[2]), ic(f[1])));
+    case 'moveToken': return g('cf-move', h('span', { class: 'cf-rival cf-soft' }, f[2] > 1 ? num(f[2]) : null, f[3] && f[3] !== 'any' ? ic('tok-' + f[3]) : ic('people', 'any People')), h('span', { class: 'cf-arrow' }, '➜'), f[1] === 'any' ? ic('people', 'any People') : ic('tok-' + f[1]));
+    case 'removeTokens': return g('', h('span', { class: 'cf-rival' }, num('−' + f[1]), ic('people', 'any People')));
+    case 'loseEvery': return g('', h('span', { class: 'cf-rival cf-everyone' }, h('span', { class: 'cf-all' }, 'all'), num('−' + f[1]), ic('people', 'People of their choice')));
+    case 'harmEvery': return g('', h('span', { class: 'cf-rival cf-everyone' }, h('span', { class: 'cf-all' }, 'all'), num('−' + f[2]), ic(f[1])));
     case 'upgradeTown': return g('', ic('city'), num('+1'));
     case 'removeUnit': return g('', h('span', { class: 'cf-rival' }, num('−1'), ic('soldiers')));
     case 'oneOf': {
@@ -254,7 +254,7 @@ function actionEl(o, card) {
     const pay = Object.keys(e.pay || {}).map((r) => (r === 'tokens'
       ? h('span', { class: 'cf-fx' }, num('1'), ic(tokIcon(card)))
       : h('span', { class: 'cf-fx' }, num(e.pay[r]), ic(r))));
-    const gets = chosen ? [h('span', { class: 'cf-fx', title: 'any one resource' }, num('+' + chosen[1]), h('span', { class: 'cf-any' }, 'any'))] : per.icons;
+    const gets = chosen ? [h('span', { class: 'cf-fx', title: 'any one resource' }, num('+' + chosen[1]), ic('anyres', 'any one resource'))] : per.icons;
     if (cost.length) row.push(...cost, plus());
     row.push(h('span', { class: 'cf-times' }, e.max === 'tokens' ? 'any ×' : `up to ${e.max} ×`), ...pay, arrow(), ...gets);
     if (fx.icons.length) row.push(plus(), ...fx.icons);

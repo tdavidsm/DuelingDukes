@@ -329,6 +329,23 @@ function brickRoad() {
 
 const PLACES = {
   road: brickRoad(),
+  // Any resource: a wheel of the six resources' colours with a gold star at the hub.
+  anyres: (() => {
+    const wedge = (a0, a1, fill) => {
+      const p = (a) => `${(24 + 18 * Math.sin(a * Math.PI / 180)).toFixed(2)} ${(24 - 18 * Math.cos(a * Math.PI / 180)).toFixed(2)}`;
+      return `<path d="M24 24L${p(a0)}A18 18 0 0 1 ${p(a1)}z" fill="${fill}" stroke="${OUT}" stroke-width="1.2" stroke-linejoin="round"/>`;
+    };
+    const star = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const r = i % 2 ? 3.4 : 7.5;
+      star.push(`${(24 + Math.cos(a) * r).toFixed(2)},${(24 + Math.sin(a) * r).toFixed(2)}`);
+    }
+    return `<circle cx="24" cy="24" r="20" fill="${OUT}"/>
+    ${[['gold', 0], ['stone', 60], ['steel', 120], ['bread', 180], ['tan', 240], ['ruby', 300]].map(([c, a]) => wedge(a, a + 60, g(c))).join('')}
+    <circle cx="24" cy="24" r="18" fill="none" stroke="#e8c66a" stroke-width="2"/>
+    <polygon points="${star.join(' ')}" fill="${g('gold')}" stroke="${OUT}" stroke-width="1.3" stroke-linejoin="round"/>`;
+  })(),
   // A castle: a squat keep between two round towers, behind a curtain wall with a gate.
   castle: `
     <path d="M4 45V30h40v15z" fill="${gv('stone')}" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
