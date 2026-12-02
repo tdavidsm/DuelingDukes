@@ -25,16 +25,10 @@ export function h(tag, attrs, ...kids) {
   kids.forEach(add);
   return el;
 }
-const ANY_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="#f3e6c4" stroke="#2a1a0c" stroke-width="2.4"/>${
-  ['#e9b93a', '#e08a3c', '#9aa0a6', '#5b6470', '#8a5a2b', '#9b59b6'].map((c, i) => {
-    const a0 = (i / 6) * Math.PI * 2 - Math.PI / 2; const a1 = ((i + 1) / 6) * Math.PI * 2 - Math.PI / 2;
-    return `<path d="M24 24L${24 + 15 * Math.cos(a0)} ${24 + 15 * Math.sin(a0)}A15 15 0 0 1 ${24 + 15 * Math.cos(a1)} ${24 + 15 * Math.sin(a1)}z" fill="${c}" stroke="#2a1a0c" stroke-width="1"/>`;
-  }).join('')}<text x="24" y="30" text-anchor="middle" font-size="17" font-weight="700" fill="#fff" stroke="#2a1a0c" stroke-width="1">?</text></svg>`;
-const ICON_ALIAS = { noble: 'tok-noble', acolyte: 'tok-acolyte', worker: 'tok-worker', scholar: 'tok-scholar', towns: 'city', cities: 'city', churches: 'church', cathedrals: 'cathedral', fp: 'fp' };
+const ICON_ALIAS = { any: 'anyres', noble: 'tok-noble', acolyte: 'tok-acolyte', worker: 'tok-worker', scholar: 'tok-scholar', towns: 'city', cities: 'city', churches: 'church', cathedrals: 'cathedral', fp: 'fp' };
 export function icon(name, cls = '') {
   installSprite();
   const title = RES_NAME[name] || (CARD[name] && CARD[name].name) || name;
-  if (name === 'any') return h('span', { class: 'ico ' + cls, title, html: ANY_SVG });
   return h('span', { class: 'ico ' + cls, title, html: svgUse(ICON_ALIAS[name] || name) });
 }
 export function rich(text) {
@@ -59,9 +53,9 @@ export function costEl(cost, pl = null) {
   return row;
 }
 
-// The starting Resources: cut corner to corner, one big icon on each half, the
-// lower one upside down as on a playing card. No words. With `onPick`, each half
-// is a button; `pick` marks the chosen half.
+// The starting Resources: cut at 45 degrees, one big icon on each half, the lower
+// one upside down as on a playing card. No words. With `onPick`, each half is a
+// button; the card turns so that the chosen half (`pick`) is on top.
 export function splitFace(id, { size = '', cls = '', onclick = null, pick = null, onPick = null, count = null } = {}) {
   const d = CARD[id];
   const [a, b] = d.produce[0];
@@ -72,17 +66,30 @@ export function splitFace(id, { size = '', cls = '', onclick = null, pick = null
       role: onPick ? 'button' : null,
       tabindex: onPick ? 0 : null,
       'aria-pressed': onPick ? String(pick === r) : null,
-      onclick: onPick ? (e) => { e.stopPropagation(); onPick(r); } : null,
+      onclick: onPick ? (e) => { e.stopPropagation(); choose(r); } : null,
     }, h('span', { class: 'sp-icon' }, icon(r)));
-    if (onPick) el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onPick(r); } });
+    if (onPick) el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); choose(r); } });
     return el;
   };
+  // turn the card first, then report the choice (which redraws it, already turned)
+  let card = null;
+  let busy = false;
+  const choose = (r) => {
+    if (r === pick || busy) return;
+    busy = true;
+    card.classList.toggle('flipped', r === b);
+    let done = false;
+    const finish = () => { if (!done) { done = true; onPick(r); } };
+    card.querySelector('.sp-face').addEventListener('transitionend', finish, { once: true });
+    setTimeout(finish, 520);
+  };
   const el = h('div', {
-    class: `card split ${size} ${cls}` + (pick ? ' picked' : ''), title: `${RES_NAME[a]} or ${RES_NAME[b]}`,
+    class: `card split ${size} ${cls}` + (pick ? ' picked' : '') + (pick === b ? ' flipped' : ''), title: `${RES_NAME[a]} or ${RES_NAME[b]}`,
     onclick, role: onclick ? 'button' : null, tabindex: onclick ? 0 : null, 'aria-label': `Resource: ${RES_NAME[a]} or ${RES_NAME[b]}`,
   },
-  half(a, 'a'), half(b, 'b'),
-  h('div', { class: 'sp-line', html: '<svg viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true"><line x1="100" y1="0" x2="0" y2="140" /></svg>' }));
+  h('div', { class: 'sp-face' }, half(a, 'a'), half(b, 'b'),
+    h('div', { class: 'sp-line', html: '<svg viewBox="0 0 96 144" preserveAspectRatio="none" aria-hidden="true"><line x1="96" y1="24" x2="0" y2="120" /></svg>' })));
+  card = el;
   if (count !== null) el.append(h('div', { class: 'c-count' + (count === 0 ? ' empty' : '') }, String(count)));
   return el;
 }

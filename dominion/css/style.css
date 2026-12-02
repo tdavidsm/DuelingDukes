@@ -278,32 +278,32 @@ section { background: linear-gradient(rgba(51,36,26,.92), rgba(33,22,14,.92)); b
 }
 
 /* ------------------------------------------------------------------ split Resource cards */
+/* The cut is at exactly 45 degrees through the centre. On a 2:3 card it meets the right edge
+   1/6 of the way down and the left edge 5/6 of the way down, so the whole top edge belongs to
+   the upper resource and the whole bottom edge to the lower one. */
 .card.split { padding: 0; overflow: hidden; background: #1a0f07; gap: 0; display: block;
   box-shadow: inset 0 0 0 .16em rgba(0,0,0,.35), 0 .2em .6em rgba(0,0,0,.55); }
 .card.split::after { content: ''; position: absolute; inset: .28em; border-radius: .5em; border: .14em solid #d9b25a; pointer-events: none; z-index: 3; }
+.sp-face { position: absolute; inset: 0; transition: transform .45s cubic-bezier(.4, .1, .2, 1); }
+.card.split.flipped .sp-face { transform: rotate(180deg); }
 .sp-half { position: absolute; inset: 0; display: block; transition: filter .15s; }
-.sp-a { clip-path: polygon(0 0, 100% 0, 0 100%); }
-.sp-b { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.sp-a { clip-path: polygon(0 0, 100% 0, 100% 16.667%, 0 83.333%); }
+.sp-b { clip-path: polygon(100% 16.667%, 100% 100%, 0 100%, 0 83.333%); }
 .sp-half::before { content: ''; position: absolute; inset: 0; opacity: .16;
   background: repeating-linear-gradient(45deg, rgba(0,0,0,.6) 0 1px, transparent 1px 6px); }
-.sp-icon { position: absolute; width: 58%; aspect-ratio: 1; display: block; }
-.sp-a .sp-icon .ico { filter: drop-shadow(0 .18em .25em rgba(0,0,0,.55)); }
-.sp-b .sp-icon .ico { filter: drop-shadow(0 -.18em .25em rgba(0,0,0,.55)); }
+/* the shadow turns with the icon, so the upside-down one casts it upward */
+.sp-icon { position: absolute; width: 60%; aspect-ratio: 1; display: block; filter: drop-shadow(0 .18em .25em rgba(0,0,0,.55)); }
 .sp-icon .ico { width: 100%; height: 100%; display: block; }
-.sp-a .sp-icon { left: 7%; top: 7%; }
-.sp-b .sp-icon { right: 7%; bottom: 7%; transform: rotate(180deg); }
+.sp-a .sp-icon { left: 8%; top: 7%; }
+.sp-b .sp-icon { right: 8%; bottom: 7%; transform: rotate(180deg); }
 .sp-line { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .sp-line svg { width: 100%; height: 100%; display: block; }
-.sp-line line { stroke: #f3d68a; stroke-width: 1.6; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 1px #000); }
-.sp-line line { stroke-width: 3px; }
-.res-gold { background: radial-gradient(circle at 30% 28%, #fff1b3, #e9b93a 45%, #8a6410 100%); }
-.res-food { background: radial-gradient(circle at 70% 72%, #f6e3a1, #c58f3a 45%, #6b4313 100%); }
-.res-stone { background: radial-gradient(circle at 30% 28%, #f3eee2, #b9b09c 45%, #5f594c 100%); }
-.res-ore { background: radial-gradient(circle at 70% 72%, #a3aab4, #4d545e 45%, #1e2126 100%); }
-.res-rm { background: radial-gradient(circle at 30% 28%, #e8c08e, #8f5c2d 45%, #462810 100%); }
-.res-lux { background: radial-gradient(circle at 70% 72%, #e9cff6, #8e4fb8 45%, #3b1666 100%); }
-.sp-a.res-food, .sp-a.res-ore, .sp-a.res-lux { background-position: 0 0; }
+.sp-line line { stroke: #f3d68a; stroke-width: 3px; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 1px #000); }
+.res-gold { background: radial-gradient(circle at 30% 25%, #fff1b3, #e9b93a 45%, #8a6410 100%); }
+.res-food { background: radial-gradient(circle at 70% 75%, #c9eba0, #5e9e43 45%, #22501f 100%); }
+.res-stone { background: radial-gradient(circle at 30% 25%, #f3eee2, #b9b09c 45%, #5f594c 100%); }
+.res-ore { background: radial-gradient(circle at 70% 75%, #a3aab4, #4d545e 45%, #1e2126 100%); }
+.res-rm { background: radial-gradient(circle at 30% 25%, #e8c08e, #8f5c2d 45%, #462810 100%); }
+.res-lux { background: radial-gradient(circle at 70% 75%, #e9cff6, #8e4fb8 45%, #3b1666 100%); }
 .card.split .sp-half[role=button] { cursor: pointer; }
-.card.split .sp-half[role=button]:hover { filter: brightness(1.12); }
-.card.split.picked .sp-half.off { filter: grayscale(.85) brightness(.45); }
-.card.split.picked .sp-half.on .sp-icon .ico { filter: drop-shadow(0 0 .5em #fff4b8); }
+.card.split .sp-half.off[role=button]:hover { filter: brightness(1.12); }
