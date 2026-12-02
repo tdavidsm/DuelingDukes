@@ -69,7 +69,9 @@ People who aim for the big cards should finish faster than the bots, which spend
 cards. Seat order is close to fair (first seat 53% in 2-player games).
 
 `npm run balance:cards` tests every market card: a bot that loves that card, finding it in the
-opening market, against a plain bot with seats swapped. See the latest run below. The goal was that
+opening market, against a plain bot with seats swapped. In the latest run (80 games per card, so about ±6%)
+every card fell between 24% and 63%: strongest Engineers' Corps, Toll Roads, Holy Order; weakest the upgrade
+cards Veteran Captains and Conscription, which hurt a bot that buys them too eagerly. The goal was that
 no card wins most games on its own; the strongest and weakest were adjusted (Watermill, Great Hall,
 Court Favorite, Bishop's Blessing up; Wool Trade, Stonemasons' Lodge, Royal Monument down).
 
