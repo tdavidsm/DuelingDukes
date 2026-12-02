@@ -274,6 +274,28 @@ function actionEl(o, card) {
     caption ? h('div', { class: 'cf-small' }, caption) : null);
 }
 
+// Options that differ only in what you pay (Royal Monument: 10 Gold, or 5 Stone,
+// or ...) are drawn as one line: "10 {gold} or 5 {stone} or ... ➜ +1 {artisan}".
+function samePayoff(acts) {
+  return acts.length > 1 && acts.every((o) => !o.each && !o.token && !o.minTokens && o.pay
+    && Object.keys(o.pay).length === 1 && JSON.stringify(o.fx) === JSON.stringify(acts[0].fx));
+}
+
+function combinedActionEl(acts, card) {
+  const fx = fxRow(acts[0].fx, card);
+  if (fx.words.length) return null;
+  const pays = acts.flatMap((o, i) => {
+    const r = Object.keys(o.pay)[0];
+    const el = r === 'tokens'
+      ? h('span', { class: 'cf-fx' }, num(o.pay.tokens), ic(tokIcon(card)))
+      : h('span', { class: 'cf-fx' }, num(o.pay[r]), ic(r));
+    return i ? [h('span', { class: 'cf-or-inline' }, 'or'), el] : [el];
+  });
+  const title = acts.map((o) => actionText(o, card).replace(/\{(\w+)\}/g, (_, r) => RES_NAME[r] || r)).join(', or ');
+  return h('div', { class: 'cf-act-wrap', title },
+    h('div', { class: 'cf-act cf-act-combined' }, ...pays, h('span', { class: 'cf-arrow' }, '➜'), ...fx.icons));
+}
+
 // Moving or adding a counter, drawn: "+1 Noble (on any card)", "Noble ➜ Noble (from any card to another)".
 function tokenOp(spec) {
   const T = TOKENS[spec.type];
@@ -364,7 +386,8 @@ export function cardEl(cardId, opts = {}) {
   const actWords = (L && L.text && Array.isArray(L.text.actions)) ? L.text.actions : [];
   const payWith = [...new Set(card.tags.map((t) => TAG_PAY[t] && TAG_PAY[t].res).filter(Boolean))];
   // How much the text panel has to hold, so busy cards can give up some of their art.
-  const load = words.length + acts.length * 1.6 + acts.filter((o) => o.token || o.each).length * 0.6 + (flavor ? 0.8 : 0) + (main.icons.length ? 0.8 : 0);
+  const combined = samePayoff(acts) && !actWords.some((w) => typeof w === 'string' && w.trim()) ? combinedActionEl(acts, card) : null;
+  const load = words.length + (combined ? 1.6 : acts.length * 1.6) + acts.filter((o) => o.token || o.each).length * 0.6 + (flavor ? 0.8 : 0) + (main.icons.length ? 0.8 : 0);
   const busy = load >= 5.5 ? ' cf-busy2' : load >= 4 ? ' cf-busy' : '';
 
   const el = h('div', {
@@ -381,7 +404,7 @@ export function cardEl(cardId, opts = {}) {
       // When there is room, spell out what the icons mean, as the original's cards do.
       explain ? h('p', { class: 'cf-explain' }, rich(explain)) : null,
       words.map((w) => h('p', { class: 'cf-words' }, rich(w))),
-      acts.length ? h('div', { class: 'cf-actions' },
+      combined ? h('div', { class: 'cf-actions' }, h('div', { class: 'cf-act-head' }, 'Once a year'), combined) : acts.length ? h('div', { class: 'cf-actions' },
         h('div', { class: 'cf-act-head' }, acts.length > 1 ? 'Once a year, choose one' : 'Once a year'),
         ...acts.map((o, i) => [i ? h('div', { class: 'cf-or' }, 'or') : null,
           typeof actWords[i] === 'string' && actWords[i].trim()
