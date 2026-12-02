@@ -89,7 +89,7 @@ c('Beacon Towers', 7, A, ['building', 'military'], { fxp: { move: { soldiers: 1,
 c('Royal Mint', 20, P, ['building', 'court'], { req: { wealth: [5, 99] }, fx: [['prod', 'gold', 5]] });
 c('Tavern', 5, P, ['building'], { fx: [['prod', 'gold', 1], ['gain', 'gold', 2]], flavor: 'Every road ends at a warm hearth.' });
 c('Harbor', 10, P, ['building', 'trade'], { req: { coastal: 1 }, fx: [['prod', 'gold', 2], ['gain', 'rm', 2]] });
-c('Windmill', 10, P, ['building', 'farming'], { fx: [['prod', 'food', 2]] });
+c('Windmill', 10, P, ['building', 'farming'], { fx: [['prod', 'food', 2], ['addToken', 'worker', 1, 'other']] });
 c("Stonemasons' Lodge", 6, P, ['building'], { fx: [['gain', 'stone', 5], ['addToken', 'worker']] });
 c('Foundry', 10, A, ['building', 'military'], { act: { pay: { gold: 2 }, fx: [['gain', 'ore', 2]] } });
 c('Bathhouse', 10, P, ['building', 'culture'], { fx: [['prod', 'lux', 1], ['gain', 'lux', 2]], fp: 1 });

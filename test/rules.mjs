@@ -626,7 +626,7 @@ function openGround(s, avoid = []) {
     eq(card('alchemist').act.fx[0][2], 8, 'Alchemist: 8 Gold');
     eq(card('spice_merchants').flavor, 'The spice must flow.', 'Spice Merchants flavour');
     ok(/he is a bit small/.test(card('sir_paul_of_reiland').flavor), 'Sir Paul flavour corrected');
-    for (const id of ['fertile_fields', 'orchards', 'sheep_pastures', 'stone_quarry', 'fishing_fleet', 'beekeepers', 'royal_forest', 'sawmill', 'watermill', 'flax_fields']) {
+    for (const id of ['fertile_fields', 'orchards', 'sheep_pastures', 'stone_quarry', 'fishing_fleet', 'beekeepers', 'royal_forest', 'sawmill', 'watermill', 'windmill', 'flax_fields']) {
       ok(card(id).fx.some((f) => f[0] === 'addToken' && f[1] === 'worker'), `${id} adds a Worker`);
     }
     for (const id of ['royal_hunt', 'tax_collectors', 'jewelers', 'minstrels', 'royal_monument', 'king_s_peace']) eq(card(id).type, 'active', `${id} is a Charter`);
