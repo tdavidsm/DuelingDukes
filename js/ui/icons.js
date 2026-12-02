@@ -13,6 +13,9 @@ const GRADS = {
   stone: ['#f3eee2', '#cbc3b0', '#968e7c', '#5f594c'],
   iron: ['#a3aab4', '#6c737d', '#40454d', '#24272c'],
   wood: ['#d9a46a', '#a86f3a', '#74461f', '#462810'],
+  bark: ['#8a5a34', '#6b4226', '#4a2c18', '#2e1a0c'],
+  tan: ['#fff2d6', '#f1d9a8', '#dcbb80', '#b8955a'],
+  steel: ['#e8ecf0', '#aab2bb', '#6f7780', '#3c4249'],
   red: ['#f08a70', '#c0392b', '#8e1f1a', '#4e0d0a'],
   blue: ['#8fb4ee', '#3f6fbf', '#244a8a', '#122850'],
   green: ['#a6d98c', '#4f9a55', '#2c6b37', '#163a1d'],
@@ -114,21 +117,18 @@ const RES = {
     <path d="M15.5 29l-1-9.2 4.8 4.4 4.7-7 4.7 7 4.8-4.4-1 9.2z" fill="#f6d67a" stroke="#7a5408" stroke-width="1.3" stroke-linejoin="round"/>
     <path d="M15.4 29.2h17.2v2.4H15.4z" fill="#f6d67a" stroke="#7a5408" stroke-width="1.2"/>
     <path d="M10 17a16 16 0 0 1 10-9" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".7"/>`,
+  // One long dressed slab: light top, mid front, dark end.
   stone: `
-    <path d="M5.5 31.5 17 26l13.5 5.5L19 37.5z" fill="#f6f1e4" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
-    <path d="M5.5 31.5V39L19 45.5v-8z" fill="${gv('stone')}" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
-    <path d="M19 37.5v8L30.5 39v-7.5z" fill="#8c8473" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
-    <path d="M17.5 13.5 30 8l13 5.5-12.5 6z" fill="#f6f1e4" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
-    <path d="M17.5 13.5v8.5l13 6.5V19.5z" fill="${gv('stone')}" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
-    <path d="M30.5 19.5V28.5L43 22v-8.5z" fill="#8c8473" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
-    <path d="M9 34.5l2.5 1.2M22 40l3-1.5M34 22.5l3-1.4M21 18l4 2" stroke="#6f6858" stroke-width="1" stroke-linecap="round"/>`,
+    <path d="M3 21 18 13.5l27 6-15 8z" fill="#f6f1e4" stroke="${OUT}" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M3 21v12.5l27 7.5V27.5z" fill="${gv('stone')}" stroke="${OUT}" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M30 27.5V41l15-8.5V19.5z" fill="#8c8473" stroke="${OUT}" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M6.5 21.2 18 15.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>`,
+  // An anvil.
   ore: `
-    <path d="M31 6.5l2.6-1.4 9.4 16.6-2.6 1.4z" fill="${gv('wood')}" stroke="${OUT}" stroke-width="1.5" stroke-linejoin="round"/>
-    <path d="M24.5 9.5c5.6-4.4 13.2-5.4 19.5-2.6l-.8 1.7c-5.6-1.8-11.4-.6-16.6 2.8z" fill="${gv('iron')}" stroke="${OUT}" stroke-width="1.4" stroke-linejoin="round"/>
-    <path d="M5 37.5 9.5 22l10-7.5 12.5 3 7.5 11.5-3.5 11-15 4z" fill="${g('iron')}" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M9.5 22l7.5 6 15-10.5M17 28l4 14.5M17 28 5 37.5M32 17.5l4 22.5" stroke="#23262b" stroke-width="1" fill="none" opacity=".7"/>
-    <path d="M12.5 26.5l3.2-1.1 1.4 3-2.8 1.6zM22.5 21.5l3.8-.6.8 3.4-3.6.9zM24.5 33l3.4-1 1.2 3.2-3.3 1.2zM13 35.5l2.6-.4.6 2.6-2.8.6z" fill="#ff9a3c" stroke="#7a3304" stroke-width=".8"/>
-    <path d="M12.8 26.6l1.4-.4M22.8 21.6l1.6-.3" stroke="#ffe0b0" stroke-width=".8"/>`,
+    <path d="M4 15h27c6 0 11 1.6 13 4.5-2.5 2-7 3-12 3.2-1.8 2.2-3.4 4.6-3.6 7.8H19.6c-.4-3.4-2.6-6.6-6.4-8.6C9 21 5.4 18.6 4 15z" fill="${gv('steel')}" stroke="${OUT}" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M16 30.5h17v4H16z" fill="${gv('iron')}" stroke="${OUT}" stroke-width="1.7"/>
+    <path d="M11 34.5h27l3 7.5H8z" fill="${gv('iron')}" stroke="${OUT}" stroke-width="1.9" stroke-linejoin="round"/>
+    <path d="M6.5 16.6h24c4.6 0 8.6.9 11 2.4" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".7"/>`,
   food: `
     <path d="M5 30c0-9 8.6-15.5 19-15.5S43 21 43 30c0 4.6-3.4 7.5-8 7.5H13c-4.6 0-8-2.9-8-7.5z" fill="${g('bread')}" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/>
     <path d="M13 22.5c1.6 2.2 2.4 4.6 2.4 7.2M20.5 18.5c1.8 2.8 2.6 6 2.6 9.4M28.5 18.5c1.8 2.8 2.6 6 2.6 9.4M35.5 22.5c1.4 2.2 2 4.4 2 6.8" stroke="#6b3c10" stroke-width="2" stroke-linecap="round" fill="none"/>
@@ -138,15 +138,13 @@ const RES = {
       <ellipse cx="38" cy="7" rx="1.8" ry="3.2" fill="${g('wheat')}" stroke="${OUT}" stroke-width=".9"/>
       <ellipse cx="35.8" cy="11" rx="1.6" ry="2.8" fill="${g('wheat')}" stroke="${OUT}" stroke-width=".9" transform="rotate(-25 35.8 11)"/>
       <ellipse cx="40.2" cy="11" rx="1.6" ry="2.8" fill="${g('wheat')}" stroke="${OUT}" stroke-width=".9" transform="rotate(25 40.2 11)"/></g>`,
-  rm: `
-    ${[[17, 30], [31, 30], [24, 18]].map(([x, y]) => `
-      <circle cx="${x}" cy="${y}" r="7.6" fill="${g('wood')}" stroke="${OUT}" stroke-width="1.8"/>
-      <circle cx="${x}" cy="${y}" r="5" fill="none" stroke="#5a3514" stroke-width=".9"/>
-      <circle cx="${x}" cy="${y}" r="2.4" fill="none" stroke="#5a3514" stroke-width=".9"/>
-      <path d="M${x - 1} ${y - 6.5}l1.4 3" stroke="#5a3514" stroke-width=".8"/>`).join('')}
-    <path d="M6 25.5c10 4.6 26 4.6 36 0" stroke="${OUT}" stroke-width="4" fill="none" stroke-linecap="round"/>
-    <path d="M6 25.5c10 4.6 26 4.6 36 0" stroke="#d9b27a" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-dasharray="2.2 1.2"/>
-`,
+  // Three log ends in a pyramid: dark bark, light tan wood, growth rings and a pith dot.
+  rm: `${[[14.5, 32], [33.5, 32], [24, 15.5]].map(([x, y]) => `
+    <circle cx="${x}" cy="${y}" r="10" fill="${g('bark')}" stroke="${OUT}" stroke-width="1.8"/>
+    <circle cx="${x}" cy="${y}" r="7.6" fill="${g('tan')}"/>
+    <circle cx="${x}" cy="${y}" r="5" fill="none" stroke="#8a5a2c" stroke-width=".9"/>
+    <circle cx="${x}" cy="${y}" r="2.6" fill="none" stroke="#8a5a2c" stroke-width=".9"/>
+    <circle cx="${x}" cy="${y}" r="1.1" fill="#6b3f18"/>`).join('')}`,
   lux: `
     <path d="M12 7.5h24c0 9.5-3.6 16-12 17.5C15.6 23.5 12 17 12 7.5z" fill="${g('gold')}" stroke="${OUT}" stroke-width="2" stroke-linejoin="round"/>
     <path d="M14.5 9.5h19c-.6 6.6-3.6 11.2-9.5 12.6-5.9-1.4-8.9-6-9.5-12.6z" fill="${g('ruby')}" opacity=".85"/>
@@ -331,6 +329,23 @@ function brickRoad() {
 
 const PLACES = {
   road: brickRoad(),
+  // Any resource: a wheel of the six resources' colours with a gold star at the hub.
+  anyres: (() => {
+    const wedge = (a0, a1, fill) => {
+      const p = (a) => `${(24 + 18 * Math.sin(a * Math.PI / 180)).toFixed(2)} ${(24 - 18 * Math.cos(a * Math.PI / 180)).toFixed(2)}`;
+      return `<path d="M24 24L${p(a0)}A18 18 0 0 1 ${p(a1)}z" fill="${fill}" stroke="${OUT}" stroke-width="1.2" stroke-linejoin="round"/>`;
+    };
+    const star = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const r = i % 2 ? 3.4 : 7.5;
+      star.push(`${(24 + Math.cos(a) * r).toFixed(2)},${(24 + Math.sin(a) * r).toFixed(2)}`);
+    }
+    return `<circle cx="24" cy="24" r="20" fill="${OUT}"/>
+    ${[['gold', 0], ['stone', 60], ['steel', 120], ['bread', 180], ['tan', 240], ['ruby', 300]].map(([c, a]) => wedge(a, a + 60, g(c))).join('')}
+    <circle cx="24" cy="24" r="18" fill="none" stroke="#e8c66a" stroke-width="2"/>
+    <polygon points="${star.join(' ')}" fill="${g('gold')}" stroke="${OUT}" stroke-width="1.3" stroke-linejoin="round"/>`;
+  })(),
   // A castle: a squat keep between two round towers, behind a curtain wall with a gate.
   castle: `
     <path d="M4 45V30h40v15z" fill="${gv('stone')}" stroke="${OUT}" stroke-width="1.8" stroke-linejoin="round"/>
