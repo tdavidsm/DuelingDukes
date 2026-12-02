@@ -179,6 +179,11 @@ vendor/               three.js and PeerJS (MIT), and the Cinzel and EB Garamond 
 test/                 rule checks and bot-against-bot simulations
 ```
 
+### Court & Coffers (card game variant)
+
+A deck-building variant in the style of *Dominion*, using the same art and names, is in `dominion/`
+(play at `…/DuelingDukes/dominion/`). See [`dominion/README.md`](dominion/README.md).
+
 ## Tools
 
 **Printable card list.** `node tools/card-list.mjs [folder]` writes `card-list.html` and, when
