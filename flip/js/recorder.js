@@ -7,13 +7,16 @@ import { CARDS, CARD } from './cards.js';
 import { current, ownedCards } from './engine.js';
 
 export const RECORD_VERSION = 1;
+// Which computer duke played: records without this field come from before the fix of
+// 3 December 2026, when computer dukes gave up once they fell behind.
+export const BOT_VERSION = 'fixed-2026-12-03';
 const STORE_KEY = 'dd-flip.records';
 const KEEP = 50;
 
 export function startRecord(state) {
   state.rec = {
     v: RECORD_VERSION, game: 'Dueling Dukes: Flip', started: new Date().toISOString(),
-    seed: state.seed, target: state.target, handSize: state.handSize,
+    seed: state.seed, target: state.target, handSize: state.handSize, botVersion: BOT_VERSION,
     players: state.players.map((p) => ({ name: p.name, bot: p.bot, style: p.style || null })),
     // the rules in force, so a record still makes sense after the cards change
     rules: CARDS.map((d) => ({ id: d.id, cost: d.cost, needs: d.needs || null, sides: d.sides.map((s) => ({ name: s.name, fx: s.fx })) })),
