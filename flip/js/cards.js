@@ -23,7 +23,7 @@ const c = (id, group, cost, sides, extra = {}) => list.push({ id, group, cost, s
 c('gold_food', 'resource', { gold: 1, food: 1 }, [
   { name: 'Gold', icon: 'gold', fx: { gain: { gold: 1 } } },
   { name: 'Food', icon: 'food', fx: { gain: { food: 1 } } }]);
-c('stone_ore', 'resource', { stone: 1, food: 1 }, [
+c('stone_ore', 'resource', { stone: 1, ore: 1 }, [
   { name: 'Stone', icon: 'stone', fx: { gain: { stone: 1 } } },
   { name: 'Ore', icon: 'ore', fx: { gain: { ore: 1 } } }]);
 c('rm_lux', 'resource', { rm: 1, lux: 1 }, [

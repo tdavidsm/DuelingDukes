@@ -12,7 +12,7 @@ pass-and-play). Every card is at `flip/gallery.html`. The full rules are in the 
 | Card | Cost | One side | Other side |
 |---|---|---|---|
 | Gold / Food | Gold, Food | +1 Gold | +1 Food |
-| Stone / Ore | Stone, Food | +1 Stone | +1 Ore |
+| Stone / Ore | Stone, Ore | +1 Stone | +1 Ore |
 | Raw Materials / Luxuries | Raw Materials, Luxuries | +1 Raw Materials | +1 Luxuries |
 | Acolyte / Scholar | Gold, Stone | Draw 1; lets you buy a Church/Cathedral | −1 Gold: draw 2 |
 | Worker / Artisan | Food, Raw Materials | +1 resource of your choice; lets you buy a Town/City | −2 Stone: +1 Favor |
@@ -37,7 +37,6 @@ Start: two of each of the six cards above the line (12). Hands of 5.
   (half as many again with 3–4 players). Piles running out does not end the game.
 - **End**: when a duke ends a turn at or above the target, the round is finished; most Favor wins; ties
   are shared. **Target 15** by default (15, 20, 25 or 30 on the title screen).
-- **Stone/Ore costs Stone and Food**, exactly as written in the brief. (Ore would be the obvious alternative.)
 
 ## First simulation results
 
@@ -66,4 +65,4 @@ plain bot:
 
 Two fixes tried (`VARIANT=… node flip/test/strategies.mjs`): Cathedral at +1 Favor makes games
 drag past 40 rounds; Knights +2, Artisan +2, City +3 lifts Cities to 42% but Knights stay at 17%,
-because Ore is hard to gather (Stone/Ore cards cost Food, and Ore competes with Stone).
+because Ore is hard to gather. (These first results were with Stone/Ore costing Stone and Food, a typo since fixed to Stone and Ore.)

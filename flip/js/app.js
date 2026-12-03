@@ -73,7 +73,7 @@ each one you play lets you buy one such card.</li>
 <table class="chains">
 <tr><th>Card</th><th>Cost</th><th>One side</th><th>Other side</th></tr>
 <tr><td>Gold / Food</td><td>Gold, Food</td><td>+1 Gold</td><td>+1 Food</td></tr>
-<tr><td>Stone / Ore</td><td>Stone, Food</td><td>+1 Stone</td><td>+1 Ore</td></tr>
+<tr><td>Stone / Ore</td><td>Stone, Ore</td><td>+1 Stone</td><td>+1 Ore</td></tr>
 <tr><td>Materials / Luxuries</td><td>Materials, Luxuries</td><td>+1 Raw Materials</td><td>+1 Luxuries</td></tr>
 <tr><td>Acolyte / Scholar</td><td>Gold, Stone</td><td>Draw 1; lets you buy a Church/Cathedral</td><td>−1 Gold: draw 2</td></tr>
 <tr><td>Worker / Artisan</td><td>Food, Materials</td><td>+1 resource of your choice; lets you buy a Town/City</td><td>−2 Stone: +1 Favor</td></tr>
