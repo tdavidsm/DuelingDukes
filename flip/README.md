@@ -186,3 +186,18 @@ The **City builder** computer style (`STYLES.citybuilder` in `bot.js`, chosen pe
 buying pattern and leans towards Worker, Church and City. Against the standard computer it wins 38% (60 games) and
 takes 20% of its Favor from Cities, against 6% for the standard bot. A hard cap of 19 cards made it weaker (20%):
 the bot runs short of resources without new cards. `node flip/test/styles.mjs citybuilder standard 60` reruns it.
+
+## Games against the fixed computer, and a stronger computer (3 December)
+
+`records/fixed-computer/`: the person won 16–7 and 17–3 in 6 rounds, with 12 and 15 Favor from Cities, again
+keeping a deck of about 20 cards. The computer now played every turn but scored only 3–7.
+
+Its card values were still the hand-tuned table from the original rules, which priced City as "−2 Gold, −2 Food: +2"
+and Knights, Artisan and Scholar likewise. Updated for the rules of 3 December, the new computer beats the previous
+one in 63% of 80 games. Valuing City at its full +3 made it worse (32%): it buys Towns but its greedy turn plans spend
+the Gold and Food on purchases instead of saving them for Cities, which is exactly what the person does well. Raising
+the priority of scoring in the bot's look-ahead did not help (43%). So the City strategy is strong and the computer
+does not yet play it well: the City builder style takes 61% of its Favor from Cities but wins only 34% against the
+standard computer. A computer that plans a whole turn (pay for a City first, then buy) is the next step for the AI.
+
+`sideValue()` in `bot.js` now values any card from its rules, for the optional cards to come.

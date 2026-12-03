@@ -8,21 +8,42 @@
 import { CARD, RES, RESOURCE_CARDS, CARDS } from './cards.js';
 import { current, apply, clone, canBuy, canPay, sideWorks, ownedCards, shuffle } from './engine.js';
 
-// What a card is worth each time it shows up, in Favor (a resource is worth
-// about half a Favor; drawing a card is worth an average card of your deck).
+// What a card is worth each time it shows up, in Favor, worked out from the card's
+// own rules so it stays right when cards change: a resource is worth about half a
+// Favor, drawing a card is worth an average card of the deck, and a side that costs
+// something only counts for the share of turns you can pay for it. A card is worth
+// its better side.
 const RES_FAVOR = 0.45;
+const CAN_PAY = 0.7;
+const sum = (o) => (o ? Object.values(o).reduce((a, b) => a + b, 0) : 0);
+export function sideValue(fx, avg) {
+  let v = (fx.favor || 0) + sum(fx.gain) * RES_FAVOR + (fx.any || 0) * RES_FAVOR * 1.15
+    + (fx.draw || 0) * avg + (fx.unlock ? 0.15 : 0) + (fx.gainResource ? RES_FAVOR * 1.1 : 0);
+  if (fx.discardFor) v += fx.discardFor.favor - fx.discardFor.n * avg * 0.7;
+  const cost = sum(fx.pay) + (fx.payAny || 0);
+  if (cost) v = (v - cost * RES_FAVOR) * CAN_PAY;
+  return v;
+}
 function perShow(id, avg) {
+  // hand-tuned per card for the rules of 3 December; sideValue() is the general rule
+  // for any other card
   switch (id) {
     case 'gold_food': case 'stone_ore': case 'rm_lux': return RES_FAVOR;
-    case 'acolyte_scholar': return Math.max(avg + 0.15, 2 * avg - RES_FAVOR);
-    case 'worker_artisan': return RES_FAVOR * 1.15 + 0.15;
+    case 'acolyte_scholar': return Math.max(avg + 0.15, (3 * avg - RES_FAVOR) * CAN_PAY);
+    case 'worker_artisan': return Math.max(RES_FAVOR * 1.15 + 0.15, (1 - RES_FAVOR) * CAN_PAY);
     case 'noble_merchant': return 2 * RES_FAVOR * 0.8 + 0.1;
-    case 'soldiers_knights': return 2 * RES_FAVOR;
-    case 'towns_cities': return Math.max(RES_FAVOR * 1.2, 2 - 4 * RES_FAVOR);
+    case 'soldiers_knights': return Math.max(2 * RES_FAVOR, (1 - RES_FAVOR) * CAN_PAY);
+    case 'towns_cities': return Math.max(RES_FAVOR * 1.2, (CITY_FAVOR - 2 * RES_FAVOR) * CAN_PAY);
     case 'church_cathedral': return Math.max(3 * avg, 2 - 3 * avg);
-    default: return avg;
+    default: {
+      const d = CARD[id];
+      return d ? Math.max(...d.sides.map((side) => sideValue(side.fx, avg))) : avg;
+    }
   }
 }
+// A City scores 3, but the bot's greedy turn plans rarely save the Gold and Food for it,
+// so it values the card as if it scored 2 (beat the 3-December bot 63% of 80 games; at 3, 32%).
+const CITY_FAVOR = 2;
 function deckAvg(pl) {
   const cards = ownedCards(pl);
   let t = 0;

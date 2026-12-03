@@ -2,7 +2,8 @@
 
 - `old-computer/`: games against the computer duke from before the fix of 3 December 2026, which stopped playing once
   it fell behind. They show how a person plays, not how strong that play is.
-- Records with `"botVersion": "fixed-2026-12-03"` (or later) are against the fixed computer; put them in `fixed-computer/`.
+- Records with `"botVersion": "fixed-2026-12-03"` (or later) are against the fixed computer; put them in `fixed-computer/`. (The first two there, from 17:42 and 17:47, predate the stamp
+  but have the `style` field, which shipped with the fix.)
 
 Records downloaded from Flip (**Records** button in the game, or **Download game record** at the end of a game) can be
 put here so Claude can study how you play:
