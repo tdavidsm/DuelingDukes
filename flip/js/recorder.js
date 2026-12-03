@@ -1,0 +1,77 @@
+// Game recorder for Dueling Dukes: Flip. Every move is written into the game
+// (state.rec), with what the player could see when they made it: hand, resources,
+// Favor, what they may buy. Finished games are kept on this device (the last 50)
+// and can be downloaded as a JSON file to study how people play.
+
+import { CARDS, CARD } from './cards.js';
+import { current, ownedCards } from './engine.js';
+
+export const RECORD_VERSION = 1;
+const STORE_KEY = 'dd-flip.records';
+const KEEP = 50;
+
+export function startRecord(state) {
+  state.rec = {
+    v: RECORD_VERSION, game: 'Dueling Dukes: Flip', started: new Date().toISOString(),
+    seed: state.seed, target: state.target, handSize: state.handSize,
+    players: state.players.map((p) => ({ name: p.name, bot: p.bot })),
+    // the rules in force, so a record still makes sense after the cards change
+    rules: CARDS.map((d) => ({ id: d.id, cost: d.cost, needs: d.needs || null, sides: d.sides.map((s) => ({ name: s.name, fx: s.fx })) })),
+    moves: [],
+  };
+}
+
+// Call just before applying an action that passed the rules.
+export function noteMove(state, a) {
+  if (!state.rec) return;
+  const pl = current(state);
+  const card = a.u != null ? pl.hand.find((c) => c.u === a.u) : null;
+  const move = {
+    r: state.round, seat: state.turn, bot: pl.bot,
+    favor: pl.favor, pool: { ...pl.pool }, unlock: { ...pl.unlock },
+    hand: pl.hand.map((c) => c.id), played: pl.play.map((c) => CARD[c.id].sides[c.side].name),
+    draw: pl.deck.length, discard: pl.discard.length, owned: ownedCards(pl).length,
+    rivals: state.players.filter((p, i) => i !== state.turn).map((p) => p.favor),
+    a: a.type,
+  };
+  if (a.type === 'play') {
+    move.card = card.id;
+    move.side = CARD[card.id].sides[a.side].name;
+    if (a.res) move.res = a.res;
+    if (a.payRes) move.payRes = a.payRes;
+    if (a.pick) move.pick = a.pick;
+    if (a.discard) move.discarded = a.discard.map((u) => (pl.hand.find((c) => c.u === u) || {}).id);
+  }
+  if (a.type === 'buy') move.card = a.id;
+  state.rec.moves.push(move);
+}
+
+export function finishRecord(state) {
+  const rec = state.rec;
+  if (!rec || rec.result) return;
+  rec.result = {
+    ended: new Date().toISOString(), rounds: state.round,
+    favor: state.players.map((p) => p.favor), favorBy: state.players.map((p) => p.favorBy || {}),
+    decks: state.players.map((p) => ownedCards(p).map((c) => c.id)),
+    winners: state.winners,
+  };
+  const all = savedRecords();
+  all.push(rec);
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(all.slice(-KEEP))); } catch { /* storage full or blocked */ }
+}
+
+export function savedRecords() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch { return []; }
+}
+export function clearRecords() { try { localStorage.removeItem(STORE_KEY); } catch { /* */ } }
+
+export function download(obj, filename) {
+  const blob = new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+export const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');

@@ -6,6 +6,7 @@ import { CARD, CARDS, RES, RES_NAME, RESOURCE_CARDS, PEOPLE_CARDS, VICTORY_CARDS
 import { newGame, apply, current, canBuy, canPay, sideWorks, ownedCards, STATE_VERSION, DEFAULT_TARGET } from './engine.js';
 import { botAction } from './bot.js';
 import { h, icon, rich, flipFace } from './faces.js';
+import { startRecord, noteMove, finishRecord, savedRecords, clearRecords, download, stamp } from './recorder.js';
 
 const SAVE_KEY = 'dd-flip.save.v' + STATE_VERSION;
 const PREF_KEY = 'dd-flip.prefs';
@@ -128,13 +129,15 @@ function showHome() {
     h('div', { class: 'home-actions' },
       h('button', { class: 'btn primary big', onclick: start }, 'Begin the game'),
       saved ? h('button', { class: 'btn big', onclick: () => resume(saved) }, `Resume your game (round ${saved.state.round})`) : null,
-      h('button', { class: 'btn quiet', onclick: showRules }, 'Read the rules')),
+      h('button', { class: 'btn quiet', onclick: showRules }, 'Read the rules'),
+      h('button', { class: 'btn quiet', onclick: showRecorder }, `Game records (${savedRecords().length})`)),
     h('p', { class: 'fine' }, 'Two to four dukes on one device. ', h('a', { href: '../dominion/' }, 'Court & Coffers'), ' · ', h('a', { href: '../' }, 'the original board game'), '.'))));
 }
 function localName() { try { return localStorage.getItem('duelingdukes.name') || ''; } catch { return ''; } }
 
 function startGame(seats) {
   state = newGame({ target: prefs.target || DEFAULT_TARGET, players: seats.map((s, i) => ({ name: s.name, bot: s.bot, color: COLORS[i] })) });
+  startRecord(state);
   ui = freshUi();
   const hs = humans();
   ui.viewer = hs.length ? hs[0] : 0;
@@ -151,7 +154,30 @@ function resume(saved) {
 
 // ------------------------------------------------------------------ playing
 function act(a) {
-  try { apply(state, a); return true; } catch (e) { toast(e.message, 'bad'); return false; }
+  // record the move with what the player saw; drop it again if the rules refuse it
+  noteMove(state, a);
+  try {
+    apply(state, a);
+  } catch (e) {
+    if (state.rec) state.rec.moves.pop();
+    toast(e.message, 'bad');
+    return false;
+  }
+  if (state.ended) finishRecord(state);
+  return true;
+}
+
+function showRecorder() {
+  const all = savedRecords();
+  const mine = all.filter((r) => r.players.some((p) => !p.bot));
+  modal('Game recorder', h('div', { class: 'rules' },
+    h('p', {}, 'Every game is recorded on this device: each card you play and which side, each purchase, and what your hand and resources were at the time. Nothing is sent anywhere.'),
+    h('p', {}, `${all.length} finished game${all.length === 1 ? '' : 's'} saved here (${mine.length} with a person playing). The last 50 are kept.`),
+    h('p', {}, 'To show Claude how you play, download the records and attach the file in your chat, or add it to the repository under flip/records/.'),
+    h('div', { class: 'btns' },
+      h('button', { class: 'btn primary', disabled: !all.length, onclick: () => download({ records: all }, `flip-records-${stamp()}.json`) }, 'Download all records'),
+      state && state.rec ? h('button', { class: 'btn', onclick: () => download(state.rec, `flip-game-${stamp()}.json`) }, state.ended ? 'Download this game' : 'Download this game so far') : null,
+      h('button', { class: 'btn quiet', disabled: !all.length, onclick: (e) => { if (confirm('Delete all saved game records on this device?')) { clearRecords(); e.target.closest('.modal-wrap').remove(); toast('Records deleted.'); } } }, 'Delete saved records'))), { wide: false });
 }
 function afterChange() {
   saveGame();
@@ -253,6 +279,7 @@ function topBar() {
     h('div', { class: 'spacer' }),
     h('select', { class: 'field sel small', title: 'Computer speed', onchange: (e) => { prefs.speed = e.target.value; savePrefs(); scheduleBot(); } },
       Object.keys(DELAYS).map((k) => h('option', { value: k, selected: prefs.speed === k }, 'Speed: ' + k))),
+    h('button', { class: 'btn', onclick: showRecorder, title: 'Download your game records' }, 'Records'),
     h('button', { class: 'btn', onclick: showRules }, 'Rules'),
     h('button', { class: 'btn', onclick: () => { if (confirm('Leave this game? It stays saved on this device.')) showHome(); } }, 'Menu'));
 }
@@ -364,6 +391,7 @@ function endEl() {
     h('div', { class: 'btns' },
       h('button', { class: 'btn primary big', onclick: () => startGame(prefs.seats || state.players.map((p) => ({ name: p.name, bot: p.bot }))) }, 'Play again'),
       h('button', { class: 'btn big', onclick: () => showHome() }, 'Back to the title'),
+      h('button', { class: 'btn big', onclick: () => download(state.rec, `flip-game-${stamp()}.json`) }, 'Download game record'),
       h('button', { class: 'btn big quiet', onclick: (e) => e.target.closest('.cover').remove() }, 'Look at the table'))));
 }
 

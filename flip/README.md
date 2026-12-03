@@ -7,6 +7,11 @@ is scored by what you play, and the first duke to the target ends the game.
 Play it at `…/DuelingDukes/flip/`. Two to four dukes on one device (solo against computer dukes, or
 pass-and-play). Every card is at `flip/gallery.html`. The full rules are in the game.
 
+## Game records
+
+Every game is recorded on the device that plays it. The **Records** button downloads them as JSON; see
+[`records/README.md`](records/README.md) and `flip/test/analyze.mjs`.
+
 ## The cards
 
 Rules of 3 December: Scholar draws 3, Knights −1 Ore, Artisan −1 Stone, City −1 Gold −1 Food for +3, and the

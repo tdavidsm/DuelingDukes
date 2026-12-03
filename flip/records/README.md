@@ -1,0 +1,12 @@
+# Game records
+
+Records downloaded from Flip (**Records** button in the game, or **Download game record** at the end of a game) can be
+put here so Claude can study how you play:
+
+```bash
+node flip/test/analyze.mjs flip/records/*.json          # how the people in these games played
+node flip/test/analyze.mjs flip/records/*.json --bots   # the same for the computer dukes
+```
+
+Each record holds the rules in force, every move (card, side, choices, purchases) and what the player could see at the
+time: hand, resources, Favor, rivals' Favor and what they were allowed to buy.
