@@ -81,7 +81,17 @@ export function candidates(state, bias) {
       if (!sideWorks(pl, c.id, s)) return;
       const fx = side.fx;
       const a = { type: 'play', u: c.u, side: s };
-      if (fx.any) {
+      if (fx.payAny) {
+        // pay with what is least wanted, take what is most wanted
+        const want = wantedRes(state, pl, 6, bias);
+        const order = [...new Set(want)];
+        const rest = RES.filter((r) => !order.includes(r));
+        const leastFirst = [...rest, ...order.reverse()];
+        const pool = { ...pl.pool }; const payRes = [];
+        for (const r of leastFirst) while (pool[r] > 0 && payRes.length < fx.payAny) { pool[r]--; payRes.push(r); }
+        const gain = wantedRes(state, { ...pl, pool }, fx.any, bias);
+        out.push({ ...a, payRes, res: gain });
+      } else if (fx.any) {
         const w = wantedRes(state, pl, fx.any, bias);
         out.push({ ...a, res: w });
         if (fx.any > 1) out.push({ ...a, res: [w[0], w[0]] });

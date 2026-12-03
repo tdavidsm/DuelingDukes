@@ -68,6 +68,7 @@ const pay = (pool, cost) => { for (const [r, n] of Object.entries(cost)) pool[r]
 export function sideWorks(pl, id, side) {
   const fx = CARD[id].sides[side].fx;
   if (fx.pay && !canPay(pl.pool, fx.pay)) return false;
+  if (fx.payAny && Object.values(pl.pool).reduce((x, y) => x + y, 0) < fx.payAny) return false;
   if (fx.discardFor && pl.hand.length - 1 < fx.discardFor.n) return false;
   return true;
 }
@@ -101,6 +102,11 @@ function doPlay(state, pl, a) {
   // check the choices before changing anything
   if (fx.any && (!Array.isArray(a.res) || a.res.length !== fx.any || !a.res.every((r) => RES.includes(r)))) throw new Error(`Choose ${fx.any} resource${fx.any > 1 ? 's' : ''}.`);
   const works = sideWorks(pl, card.id, a.side);
+  if (works && fx.payAny) {
+    const need = {};
+    for (const r of a.payRes || []) need[r] = (need[r] || 0) + 1;
+    if (!Array.isArray(a.payRes) || a.payRes.length !== fx.payAny || !canPay(pl.pool, need)) throw new Error(`Choose ${fx.payAny} resources you have to pay.`);
+  }
   if (works && fx.discardFor) {
     const ds = a.discard || [];
     if (ds.length !== fx.discardFor.n || new Set(ds).size !== ds.length || ds.includes(card.u) || !ds.every((u) => pl.hand.some((c) => c.u === u))) {
@@ -113,6 +119,7 @@ function doPlay(state, pl, a) {
   if (!works) { log(state, `played ${side.name} (it does nothing).`, state.turn); return; }
   log(state, `played ${side.name}.`, state.turn);
   if (fx.pay) pay(pl.pool, fx.pay);
+  if (fx.payAny) for (const r of a.payRes) pl.pool[r] -= 1;
   if (fx.gain) for (const [r, n] of Object.entries(fx.gain)) pl.pool[r] += n;
   if (fx.any) for (const r of a.res) pl.pool[r] += 1;
   if (fx.draw) draw(state, pl, fx.draw);

@@ -89,3 +89,4 @@
 .target-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 
 .flip ~ .toasts, .toasts { top: auto; bottom: 24px; }
+.res-btn:disabled { opacity: .3; cursor: not-allowed; }

@@ -3,6 +3,7 @@
 //
 // A side's effect (fx), applied in this order:
 //   pay   {res: n}   resources it costs; if you cannot pay, the side does nothing at all
+//   payAny n         that many resources of your choice from what you have (same rule)
 //   gain  {res: n}   resources
 //   any   n          resources of your choice
 //   draw  n          cards
@@ -33,21 +34,21 @@ c('rm_lux', 'resource', { rm: 1, lux: 1 }, [
 // People
 c('acolyte_scholar', 'people', { gold: 1, stone: 1 }, [
   { name: 'Acolyte', icon: 'tok-acolyte', fx: { draw: 1, unlock: 'church_cathedral' } },
-  { name: 'Scholar', icon: 'tok-scholar', fx: { pay: { gold: 1 }, draw: 2 } }]);
+  { name: 'Scholar', icon: 'tok-scholar', fx: { pay: { gold: 1 }, draw: 3 } }]);
 c('worker_artisan', 'people', { food: 1, rm: 1 }, [
   { name: 'Worker', icon: 'tok-worker', fx: { any: 1, unlock: 'towns_cities' } },
-  { name: 'Artisan', icon: 'tok-artisan', fx: { pay: { stone: 2 }, favor: 1 } }]);
+  { name: 'Artisan', icon: 'tok-artisan', fx: { pay: { stone: 1 }, favor: 1 } }]);
 c('noble_merchant', 'people', { ore: 1, lux: 1 }, [
   { name: 'Noble', icon: 'tok-noble', fx: { gain: { lux: 2 }, unlock: 'soldiers_knights' } },
-  { name: 'Merchant', icon: 'caravan', fx: { pay: { gold: 2 }, any: 2 } }]);
+  { name: 'Merchant', icon: 'caravan', fx: { payAny: 2, any: 2 } }]);
 
 // Victory
 c('soldiers_knights', 'victory', { food: 1, ore: 1 }, [
   { name: 'Soldiers', icon: 'soldiers', fx: { gain: { gold: 2 } } },
-  { name: 'Knights', icon: 'knights', fx: { pay: { ore: 2 }, favor: 1 } }], { needs: 'noble_merchant', needsSide: 'Noble' });
+  { name: 'Knights', icon: 'knights', fx: { pay: { ore: 1 }, favor: 1 } }], { needs: 'noble_merchant', needsSide: 'Noble' });
 c('towns_cities', 'victory', { gold: 1, rm: 1 }, [
   { name: 'Town', icon: 'town', fx: { gainResource: true } },
-  { name: 'City', icon: 'city', fx: { pay: { gold: 2, food: 2 }, favor: 2 } }], { needs: 'worker_artisan', needsSide: 'Worker' });
+  { name: 'City', icon: 'city', fx: { pay: { gold: 1, food: 1 }, favor: 3 } }], { needs: 'worker_artisan', needsSide: 'Worker' });
 c('church_cathedral', 'victory', { stone: 1, lux: 1 }, [
   { name: 'Church', icon: 'church', fx: { draw: 3 } },
   { name: 'Cathedral', icon: 'cathedral', fx: { discardFor: { n: 3, favor: 2 } } }], { needs: 'acolyte_scholar', needsSide: 'Acolyte' });
@@ -73,7 +74,7 @@ export function sideText(side) {
   const f = side.fx;
   const parts = [];
   const amt = (o, sign) => Object.entries(o).map(([r, n]) => `${sign}${n} {${r}}`).join(' ');
-  const pay = f.pay ? amt(f.pay, '−') : '';
+  const pay = f.pay ? amt(f.pay, '−') : f.payAny ? `−${f.payAny} {any}` : '';
   const gets = [];
   if (f.gain) gets.push(amt(f.gain, '+'));
   if (f.any) gets.push(`+${f.any} {any}`);

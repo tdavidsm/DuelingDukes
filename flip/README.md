@@ -9,16 +9,20 @@ pass-and-play). Every card is at `flip/gallery.html`. The full rules are in the 
 
 ## The cards
 
+Rules of 3 December: Scholar draws 3, Knights −1 Ore, Artisan −1 Stone, City −1 Gold −1 Food for +3, and the
+Merchant trades any 2 of your resources for any 2. (The test results further down predate these changes
+unless they say otherwise.)
+
 | Card | Cost | One side | Other side |
 |---|---|---|---|
 | Gold / Food | Gold, Food | +1 Gold | +1 Food |
 | Stone / Ore | Stone, Ore | +1 Stone | +1 Ore |
 | Raw Materials / Luxuries | Raw Materials, Luxuries | +1 Raw Materials | +1 Luxuries |
-| Acolyte / Scholar | Gold, Stone | Draw 1; lets you buy a Church/Cathedral | −1 Gold: draw 2 |
-| Worker / Artisan | Food, Raw Materials | +1 resource of your choice; lets you buy a Town/City | −2 Stone: +1 Favor |
-| Noble / Merchant | Ore, Luxuries | +2 Luxuries; lets you buy Soldiers/Knights | −2 Gold: +2 resources of your choice |
-| Soldiers / Knights | Food, Ore + a Noble | +2 Gold | −2 Ore: +1 Favor |
-| Town / City | Gold, Raw Materials + a Worker | Take a Resource card into your hand | −2 Gold, −2 Food: +2 Favor |
+| Acolyte / Scholar | Gold, Stone | Draw 1; lets you buy a Church/Cathedral | −1 Gold: draw 3 |
+| Worker / Artisan | Food, Raw Materials | +1 resource of your choice; lets you buy a Town/City | −1 Stone: +1 Favor |
+| Noble / Merchant | Ore, Luxuries | +2 Luxuries; lets you buy Soldiers/Knights | Give up any 2 of your resources: +2 of your choice |
+| Soldiers / Knights | Food, Ore + a Noble | +2 Gold | −1 Ore: +1 Favor |
+| Town / City | Gold, Raw Materials + a Worker | Take a Resource card into your hand | −1 Gold, −1 Food: +3 Favor |
 | Church / Cathedral | Stone, Luxuries + an Acolyte | Draw 3 | Discard 3: +2 Favor |
 
 Start: two of each of the six cards above the line (12). Hands of 5.

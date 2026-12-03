@@ -63,7 +63,7 @@ Worker/Artisan and Noble/Merchant. Draw ${HAND_SIZE}. When your draw pile runs o
 <p>There are no phases. In any order, as often as you like:</p>
 <ul>
 <li><b>Play a card</b> from your hand: click the half you want. That half's name is now upright, and the card cannot be turned again.
-A side with a cost (such as Scholar's −1 Gold) does nothing at all unless you can pay it when you play it.</li>
+A side with a cost (such as Scholar’s −1 Gold) does nothing at all unless you can pay it when you play it.</li>
 <li><b>Buy a card</b> from the supply by paying the two resources on its banner. It goes to your discard pile.
 Soldiers/Knights also need a <i>Noble</i> played this turn, Towns/Cities a <i>Worker</i>, and Church/Cathedral an <i>Acolyte</i>:
 each one you play lets you buy one such card.</li>
@@ -75,11 +75,11 @@ each one you play lets you buy one such card.</li>
 <tr><td>Gold / Food</td><td>Gold, Food</td><td>+1 Gold</td><td>+1 Food</td></tr>
 <tr><td>Stone / Ore</td><td>Stone, Ore</td><td>+1 Stone</td><td>+1 Ore</td></tr>
 <tr><td>Materials / Luxuries</td><td>Materials, Luxuries</td><td>+1 Raw Materials</td><td>+1 Luxuries</td></tr>
-<tr><td>Acolyte / Scholar</td><td>Gold, Stone</td><td>Draw 1; lets you buy a Church/Cathedral</td><td>−1 Gold: draw 2</td></tr>
-<tr><td>Worker / Artisan</td><td>Food, Materials</td><td>+1 resource of your choice; lets you buy a Town/City</td><td>−2 Stone: +1 Favor</td></tr>
-<tr><td>Noble / Merchant</td><td>Ore, Luxuries</td><td>+2 Luxuries; lets you buy Soldiers/Knights</td><td>−2 Gold: +2 resources of your choice</td></tr>
-<tr><td>Soldiers / Knights</td><td>Food, Ore + a Noble</td><td>+2 Gold</td><td>−2 Ore: +1 Favor</td></tr>
-<tr><td>Town / City</td><td>Gold, Materials + a Worker</td><td>Take a Resource card from the supply into your hand</td><td>−2 Gold, −2 Food: +2 Favor</td></tr>
+<tr><td>Acolyte / Scholar</td><td>Gold, Stone</td><td>Draw 1; lets you buy a Church/Cathedral</td><td>−1 Gold: draw 3</td></tr>
+<tr><td>Worker / Artisan</td><td>Food, Materials</td><td>+1 resource of your choice; lets you buy a Town/City</td><td>−1 Stone: +1 Favor</td></tr>
+<tr><td>Noble / Merchant</td><td>Ore, Luxuries</td><td>+2 Luxuries; lets you buy Soldiers/Knights</td><td>Give up any 2 of your resources: +2 resources of your choice</td></tr>
+<tr><td>Soldiers / Knights</td><td>Food, Ore + a Noble</td><td>+2 Gold</td><td>−1 Ore: +1 Favor</td></tr>
+<tr><td>Town / City</td><td>Gold, Materials + a Worker</td><td>Take a Resource card from the supply into your hand</td><td>−1 Gold, −1 Food: +3 Favor</td></tr>
 <tr><td>Church / Cathedral</td><td>Stone, Luxuries + an Acolyte</td><td>Draw 3</td><td>Discard 3 other cards: +2 Favor</td></tr>
 </table>
 <h3>The end</h3>
@@ -186,6 +186,9 @@ function playSide(card, s, el) {
     setTimeout(() => { ui.busy = false; if (act({ type: 'play', u: card.u, side: s, ...extra })) afterChange(); else render(); }, s === 1 && el ? 470 : 0);
   };
   if (fx.pay && !canPay(pl.pool, fx.pay)) { toast(`You cannot pay for ${CARD[card.id].sides[s].name} now.`, 'bad'); return; }
+  if (fx.payAny) {
+    return chooseRes(fx.payAny, (payRes) => chooseRes(fx.any, (res) => go({ payRes, res }), 'Resources to take'), 'Resources to give up', { ...pl.pool });
+  }
   if (fx.any) return chooseRes(fx.any, (res) => go({ res }));
   if (fx.gainResource) return chooseResourceCard((pick) => go({ pick }));
   if (fx.discardFor) {
@@ -197,19 +200,25 @@ function playSide(card, s, el) {
   go({});
 }
 
-function chooseRes(n, done) {
+// Pick n resources; with `have`, only from what you hold (for paying).
+function chooseRes(n, done, title = 'Resources of your choice', have = null) {
   const picked = [];
+  const left = have ? { ...have } : null;
   const row = h('div', { class: 'picked-row' });
   let close;
-  const body = h('div', {},
-    h('p', {}, n > 1 ? `Choose ${n} resources (the same one twice is fine).` : 'Choose a resource.'),
-    h('div', { class: 'choice-grid' }, RES.map((r) => h('button', { class: 'res-btn', title: RES_NAME[r], onclick: () => {
+  const btns = RES.map((r) => {
+    const b = h('button', { class: 'res-btn', title: RES_NAME[r] + (left ? ` (you have ${left[r]})` : ''), disabled: left && !left[r], onclick: () => {
+      if (left) { if (!left[r]) return; left[r]--; if (!left[r]) b.disabled = true; }
       picked.push(r);
       row.append(icon(r));
-      if (picked.length >= n) { close(); done(picked); }
-    } }, icon(r)))),
-    row);
-  close = modal('Resources of your choice', body);
+      if (picked.length >= n) { close(); setTimeout(() => done(picked), 0); }
+    } }, icon(r));
+    return b;
+  });
+  const body = h('div', {},
+    h('p', {}, have ? `Choose ${n} of your resources to give up.` : n > 1 ? `Choose ${n} resources (the same one twice is fine).` : 'Choose a resource.'),
+    h('div', { class: 'choice-grid' }, btns), row);
+  close = modal(title, body);
 }
 function chooseResourceCard(done) {
   let close;
