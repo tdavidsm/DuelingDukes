@@ -25,19 +25,19 @@ export function shuffle(state, arr) {
 }
 const emptyPool = () => Object.fromEntries(RES.map((r) => [r, 0]));
 
-export function newGame({ players, seed = (Math.random() * 2 ** 31) | 0, target = DEFAULT_TARGET }) {
+export function newGame({ players, seed = (Math.random() * 2 ** 31) | 0, target = DEFAULT_TARGET, handSize = HAND_SIZE }) {
   const state = {
-    v: STATE_VERSION, seed, rng: seed, nextUid: 1, round: 1, turn: 0, target,
+    v: STATE_VERSION, seed, rng: seed, nextUid: 1, round: 1, turn: 0, target, handSize,
     finalRound: false, ended: false, log: [], supply: supplyCounts(players.length), players: [],
   };
   for (const p of players) {
     const pl = {
       name: p.name, bot: !!p.bot, color: p.color || null, style: p.style || null,
       deck: shuffle(state, STARTING_DECK.map((id) => ({ u: state.nextUid++, id }))),
-      hand: [], discard: [], play: [], favor: 0, pool: emptyPool(), unlock: {}, turns: 0, bought: [],
+      hand: [], discard: [], play: [], favor: 0, favorBy: {}, pool: emptyPool(), unlock: {}, turns: 0, bought: [],
     };
     state.players.push(pl);
-    draw(state, pl, HAND_SIZE);
+    draw(state, pl, handSize);
   }
   log(state, 'Round 1 begins.');
   return state;
@@ -116,7 +116,7 @@ function doPlay(state, pl, a) {
   if (fx.gain) for (const [r, n] of Object.entries(fx.gain)) pl.pool[r] += n;
   if (fx.any) for (const r of a.res) pl.pool[r] += 1;
   if (fx.draw) draw(state, pl, fx.draw);
-  if (fx.favor) gainFavor(state, pl, fx.favor);
+  if (fx.favor) gainFavor(state, pl, fx.favor, side.name);
   if (fx.unlock) pl.unlock[fx.unlock] = (pl.unlock[fx.unlock] || 0) + 1;
   if (fx.gainResource) {
     const pick = RESOURCE_CARDS.includes(a.pick) && state.supply[a.pick] > 0 ? a.pick : RESOURCE_CARDS.find((r) => state.supply[r] > 0);
@@ -131,12 +131,14 @@ function doPlay(state, pl, a) {
       const k = pl.hand.findIndex((c) => c.u === u);
       pl.discard.push(...pl.hand.splice(k, 1));
     }
-    gainFavor(state, pl, fx.discardFor.favor);
+    gainFavor(state, pl, fx.discardFor.favor, side.name);
   }
 }
 
-function gainFavor(state, pl, n) {
+function gainFavor(state, pl, n, from) {
   pl.favor += n;
+  pl.favorBy = pl.favorBy || {};
+  pl.favorBy[from] = (pl.favorBy[from] || 0) + n;
   log(state, `gained ${n} Favor (${pl.favor}).`, state.turn);
 }
 
@@ -159,7 +161,7 @@ function doEnd(state, pl) {
   pl.play = []; pl.hand = [];
   pl.pool = emptyPool(); pl.unlock = {}; pl.bought = [];
   pl.turns += 1;
-  draw(state, pl, HAND_SIZE);
+  draw(state, pl, state.handSize || HAND_SIZE);
   if (!state.finalRound && pl.favor >= state.target) {
     state.finalRound = true;
     log(state, `${pl.name} has reached ${state.target} Favor: this is the final round.`);
@@ -185,7 +187,7 @@ export function clone(state) {
     ...state, log: [], supply: { ...state.supply },
     players: state.players.map((p) => ({
       ...p, deck: [...p.deck], hand: [...p.hand], discard: [...p.discard], play: [...p.play],
-      pool: { ...p.pool }, unlock: { ...p.unlock }, bought: [...p.bought],
+      pool: { ...p.pool }, unlock: { ...p.unlock }, bought: [...p.bought], favorBy: { ...(p.favorBy || {}) },
     })),
   };
 }

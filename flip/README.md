@@ -66,3 +66,43 @@ plain bot:
 Two fixes tried (`VARIANT=… node flip/test/strategies.mjs`): Cathedral at +1 Favor makes games
 drag past 40 rounds; Knights +2, Artisan +2, City +3 lifts Cities to 42% but Knights stay at 17%,
 because Ore is hard to gather. (These first results were with Stone/Ore costing Stone and Food, a typo since fixed to Stone and Ore.)
+
+## Rebalance tests (Stone/Ore fixed to cost Stone and Ore)
+
+`VARIANT='{…}' [TARGET=n] [HAND=n] node flip/test/rebalance.mjs name games` changes card effects for one run and reports
+game length (two computer dukes), **where the Favor came from**, and how a bot that commits to one line does against a
+plain bot. `flip/test/lengths.mjs` gives the length at 2, 3 and 4 players. 24–40 games per row, so differences under
+about 10 points are noise. The committed-bot figures turned out weak evidence (a bot "committed" to Cities still scores
+mostly with Cathedrals), so the Favor sources are the better guide.
+
+| Variant | Rounds (2 players) | Favor from |
+|---|---|---|
+| **As designed**, target 15 | 14.4 | Cathedral 99%, Knights 1% |
+| A: Cathedral also costs 1 Luxuries | 18.2 | Cathedral 98% |
+| B: cheaper conversions (Knights −1 Ore, Artisan −1 Stone, City −1 Gold −1 Food) | 12.3 | Cathedral 73%, Artisan 16%, Knights 10% |
+| C: bigger rewards (Knights +2, Artisan +2, City +3) | 13.9 | Cathedral 90% |
+| A + B | 14.7 | Cathedral 69%, Artisan 17%, Knights 10%, City 4% |
+| Cathedral discards 2 for +1 | 27.2 | Cathedral 97% |
+| B + Cathedral discards 3 for +1 | 22.6 | Cathedral 44%, Knights 25%, Artisan 23%, City 8% |
+| H: B + Cathedral costs 1 Luxuries and 1 Stone | 23.8 | Artisan 29%, Cathedral 29%, Knights 26%, City 16% |
+| B + Cathedral costs 2 Luxuries | 14.7 | Cathedral 66% |
+| B + Cathedral discards 4 for +2 | 13.0 | Cathedral 73% |
+| M: B and C together, Cathedral costs Luxuries + Stone | 9.5 | Artisan 67%, Knights 24% |
+| K: H + City gives +3 | 22.5 | Artisan 29%, Cathedral 27%, Knights 24%, City 20% |
+| K, target 10 | 15.5 (7–23) | Cathedral 34%, Artisan 25%, Knights 24%, City 17% |
+| **K, hands of 6, target 15** | **15.5 (9–23)** | **Cathedral 30%, Knights 25%, Artisan 23%, City 22%** |
+| As designed, hands of 6, target 12 | 8.8 | Cathedral 98% |
+
+The recommendation is the bold row, **K with hands of 6, played to 15 Favor**:
+
+| Side | As designed | Recommended |
+|---|---|---|
+| Knights | −2 Ore: +1 Favor | −1 Ore: +1 Favor |
+| Artisan | −2 Stone: +1 Favor | −1 Stone: +1 Favor |
+| City | −2 Gold, −2 Food: +2 Favor | −1 Gold, −1 Food: +3 Favor |
+| Cathedral | Discard 3: +2 Favor | −1 Luxuries, −1 Stone, discard 3: +2 Favor |
+| Hand size | 5 | 6 |
+
+With it, games last 14.2 rounds with 2 players (8–22), 12.2 with 3 (8–20) and 13.8 with 4 (8–18), and all four Favor
+sources carry a real share. Cheapening the conversions alone was not enough while the Cathedral stayed free; making the
+Cathedral cost resources alone just slowed the game; the two together balance, and the larger hand restores the pace.
