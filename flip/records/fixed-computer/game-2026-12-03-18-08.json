@@ -1,0 +1,4385 @@
+{
+ "v": 1,
+ "game": "Dueling Dukes: Flip",
+ "started": "2026-12-03T18:02:03.220Z",
+ "seed": 430443826,
+ "target": 15,
+ "handSize": 5,
+ "players": [
+  {
+   "name": "Duke Dudzo Magnifico",
+   "bot": false,
+   "style": null
+  },
+  {
+   "name": "Duke Aldric",
+   "bot": true,
+   "style": "standard"
+  }
+ ],
+ "rules": [
+  {
+   "id": "gold_food",
+   "cost": {
+    "gold": 1,
+    "food": 1
+   },
+   "needs": null,
+   "sides": [
+    {
+     "name": "Gold",
+     "fx": {
+      "gain": {
+       "gold": 1
+      }
+     }
+    },
+    {
+     "name": "Food",
+     "fx": {
+      "gain": {
+       "food": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "stone_ore",
+   "cost": {
+    "stone": 1,
+    "ore": 1
+   },
+   "needs": null,
+   "sides": [
+    {
+     "name": "Stone",
+     "fx": {
+      "gain": {
+       "stone": 1
+      }
+     }
+    },
+    {
+     "name": "Ore",
+     "fx": {
+      "gain": {
+       "ore": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "rm_lux",
+   "cost": {
+    "rm": 1,
+    "lux": 1
+   },
+   "needs": null,
+   "sides": [
+    {
+     "name": "Raw Materials",
+     "fx": {
+      "gain": {
+       "rm": 1
+      }
+     }
+    },
+    {
+     "name": "Luxuries",
+     "fx": {
+      "gain": {
+       "lux": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "acolyte_scholar",
+   "cost": {
+    "gold": 1,
+    "stone": 1
+   },
+   "needs": null,
+   "sides": [
+    {
+     "name": "Acolyte",
+     "fx": {
+      "draw": 1,
+      "unlock": "church_cathedral"
+     }
+    },
+    {
+     "name": "Scholar",
+     "fx": {
+      "pay": {
+       "gold": 1
+      },
+      "draw": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": "worker_artisan",
+   "cost": {
+    "food": 1,
+    "rm": 1
+   },
+   "needs": null,
+   "sides": [
+    {
+     "name": "Worker",
+     "fx": {
+      "any": 1,
+      "unlock": "towns_cities"
+     }
+    },
+    {
+     "name": "Artisan",
+     "fx": {
+      "pay": {
+       "stone": 1
+      },
+      "favor": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "noble_merchant",
+   "cost": {
+    "ore": 1,
+    "lux": 1
+   },
+   "needs": null,
+   "sides": [
+    {
+     "name": "Noble",
+     "fx": {
+      "gain": {
+       "lux": 2
+      },
+      "unlock": "soldiers_knights"
+     }
+    },
+    {
+     "name": "Merchant",
+     "fx": {
+      "payAny": 2,
+      "any": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "soldiers_knights",
+   "cost": {
+    "food": 1,
+    "ore": 1
+   },
+   "needs": "noble_merchant",
+   "sides": [
+    {
+     "name": "Soldiers",
+     "fx": {
+      "gain": {
+       "gold": 2
+      }
+     }
+    },
+    {
+     "name": "Knights",
+     "fx": {
+      "pay": {
+       "ore": 1
+      },
+      "favor": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "towns_cities",
+   "cost": {
+    "gold": 1,
+    "rm": 1
+   },
+   "needs": "worker_artisan",
+   "sides": [
+    {
+     "name": "Town",
+     "fx": {
+      "gainResource": true
+     }
+    },
+    {
+     "name": "City",
+     "fx": {
+      "pay": {
+       "gold": 1,
+       "food": 1
+      },
+      "favor": 3
+     }
+    }
+   ]
+  },
+  {
+   "id": "church_cathedral",
+   "cost": {
+    "stone": 1,
+    "lux": 1
+   },
+   "needs": "acolyte_scholar",
+   "sides": [
+    {
+     "name": "Church",
+     "fx": {
+      "draw": 3
+     }
+    },
+    {
+     "name": "Cathedral",
+     "fx": {
+      "discardFor": {
+       "n": 3,
+       "favor": 2
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "moves": [
+  {
+   "r": 1,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "stone_ore",
+    "worker_artisan",
+    "acolyte_scholar",
+    "rm_lux",
+    "gold_food"
+   ],
+   "played": [],
+   "draw": 7,
+   "discard": 0,
+   "owned": 12,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "acolyte_scholar",
+   "side": "Acolyte"
+  },
+  {
+   "r": 1,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1
+   },
+   "hand": [
+    "stone_ore",
+    "worker_artisan",
+    "rm_lux",
+    "gold_food",
+    "stone_ore"
+   ],
+   "played": [
+    "Acolyte"
+   ],
+   "draw": 6,
+   "discard": 0,
+   "owned": 12,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "worker_artisan",
+   "side": "Worker",
+   "res": [
+    "rm"
+   ]
+  },
+  {
+   "r": 1,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "towns_cities": 1
+   },
+   "hand": [
+    "stone_ore",
+    "rm_lux",
+    "gold_food",
+    "stone_ore"
+   ],
+   "played": [
+    "Acolyte",
+    "Worker"
+   ],
+   "draw": 6,
+   "discard": 0,
+   "owned": 12,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "stone_ore",
+   "side": "Stone"
+  },
+  {
+   "r": 1,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "towns_cities": 1
+   },
+   "hand": [
+    "stone_ore",
+    "rm_lux",
+    "gold_food"
+   ],
+   "played": [
+    "Acolyte",
+    "Worker",
+    "Stone"
+   ],
+   "draw": 6,
+   "discard": 0,
+   "owned": 12,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "rm_lux",
+   "side": "Luxuries"
+  },
+  {
+   "r": 1,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 1,
+    "lux": 1
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "towns_cities": 1
+   },
+   "hand": [
+    "stone_ore",
+    "gold_food"
+   ],
+   "played": [
+    "Acolyte",
+    "Worker",
+    "Stone",
+    "Luxuries"
+   ],
+   "draw": 6,
+   "discard": 0,
+   "owned": 12,
+   "rivals": [
+    0
+   ],
+   "a": "buy",
+   "card": "church_cathedral"
+  },
+  {
+   "r": 1,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 0,
+    "towns_cities": 1
+   },
+   "hand": [
+    "stone_ore",
+    "gold_food"
+   ],
+   "played": [
+    "Acolyte",
+    "Worker",
+    "Stone",
+    "Luxuries"
+   ],
+   "draw": 6,
+   "discard": 1,
+   "owned": 13,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "gold_food",
+   "side": "Gold"
+  },
+  {
+   "r": 1,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 0,
+    "towns_cities": 1
+   },
+   "hand": [
+    "stone_ore"
+   ],
+   "played": [
+    "Acolyte",
+    "Worker",
+    "Stone",
+    "Luxuries",
+    "Gold"
+   ],
+   "draw": 6,
+   "discard": 1,
+   "owned": 13,
+   "rivals": [
+    0
+   ],
+   "a": "buy",
+   "card": "towns_cities"
+  },
+  {
+   "r": 1,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 0,
+    "towns_cities": 0
+   },
+   "hand": [
+    "stone_ore"
+   ],
+   "played": [
+    "Acolyte",
+    "Worker",
+    "Stone",
+    "Luxuries",
+    "Gold"
+   ],
+   "draw": 6,
+   "discard": 2,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "endTurn"
+  },
+  {
+   "r": 1,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "rm_lux",
+    "noble_merchant",
+    "worker_artisan",
+    "gold_food",
+    "worker_artisan"
+   ],
+   "played": [],
+   "draw": 7,
+   "discard": 0,
+   "owned": 12,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Noble"
+  },
+  {
+   "r": 1,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 2
+   },
+   "unlock": {
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "rm_lux",
+    "worker_artisan",
+    "gold_food",
+    "worker_artisan"
+   ],
+   "played": [
+    "Noble"
+   ],
+   "draw": 7,
+   "discard": 0,
+   "owned": 12,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "gold_food",
+   "side": "Food"
+  },
+  {
+   "r": 1,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 2
+   },
+   "unlock": {
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "rm_lux",
+    "worker_artisan",
+    "worker_artisan"
+   ],
+   "played": [
+    "Noble",
+    "Food"
+   ],
+   "draw": 7,
+   "discard": 0,
+   "owned": 12,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "rm_lux",
+   "side": "Raw Materials"
+  },
+  {
+   "r": 1,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 2
+   },
+   "unlock": {
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "worker_artisan",
+    "worker_artisan"
+   ],
+   "played": [
+    "Noble",
+    "Food",
+    "Raw Materials"
+   ],
+   "draw": 7,
+   "discard": 0,
+   "owned": 12,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "worker_artisan",
+   "side": "Worker",
+   "res": [
+    "stone"
+   ]
+  },
+  {
+   "r": 1,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 1,
+    "ore": 0,
+    "rm": 1,
+    "lux": 2
+   },
+   "unlock": {
+    "soldiers_knights": 1,
+    "towns_cities": 1
+   },
+   "hand": [
+    "worker_artisan"
+   ],
+   "played": [
+    "Noble",
+    "Food",
+    "Raw Materials",
+    "Worker"
+   ],
+   "draw": 7,
+   "discard": 0,
+   "owned": 12,
+   "rivals": [
+    0
+   ],
+   "a": "buy",
+   "card": "worker_artisan"
+  },
+  {
+   "r": 1,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 2
+   },
+   "unlock": {
+    "soldiers_knights": 1,
+    "towns_cities": 1
+   },
+   "hand": [
+    "worker_artisan"
+   ],
+   "played": [
+    "Noble",
+    "Food",
+    "Raw Materials",
+    "Worker"
+   ],
+   "draw": 7,
+   "discard": 1,
+   "owned": 13,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "worker_artisan",
+   "side": "Worker",
+   "res": [
+    "ore"
+   ]
+  },
+  {
+   "r": 1,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 1,
+    "rm": 0,
+    "lux": 2
+   },
+   "unlock": {
+    "soldiers_knights": 1,
+    "towns_cities": 2
+   },
+   "hand": [],
+   "played": [
+    "Noble",
+    "Food",
+    "Raw Materials",
+    "Worker",
+    "Worker"
+   ],
+   "draw": 7,
+   "discard": 1,
+   "owned": 13,
+   "rivals": [
+    0
+   ],
+   "a": "buy",
+   "card": "noble_merchant"
+  },
+  {
+   "r": 1,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 1
+   },
+   "unlock": {
+    "soldiers_knights": 1,
+    "towns_cities": 2
+   },
+   "hand": [],
+   "played": [
+    "Noble",
+    "Food",
+    "Raw Materials",
+    "Worker",
+    "Worker"
+   ],
+   "draw": 7,
+   "discard": 2,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "endTurn"
+  },
+  {
+   "r": 2,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "gold_food",
+    "noble_merchant",
+    "acolyte_scholar",
+    "noble_merchant"
+   ],
+   "played": [],
+   "draw": 1,
+   "discard": 8,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "acolyte_scholar",
+   "side": "Acolyte"
+  },
+  {
+   "r": 2,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1
+   },
+   "hand": [
+    "worker_artisan",
+    "gold_food",
+    "noble_merchant",
+    "noble_merchant",
+    "rm_lux"
+   ],
+   "played": [
+    "Acolyte"
+   ],
+   "draw": 0,
+   "discard": 8,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Noble"
+  },
+  {
+   "r": 2,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 2
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "worker_artisan",
+    "gold_food",
+    "noble_merchant",
+    "rm_lux"
+   ],
+   "played": [
+    "Acolyte",
+    "Noble"
+   ],
+   "draw": 0,
+   "discard": 8,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Merchant",
+   "res": [
+    "stone",
+    "rm"
+   ],
+   "payRes": [
+    "lux",
+    "lux"
+   ]
+  },
+  {
+   "r": 2,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "worker_artisan",
+    "gold_food",
+    "rm_lux"
+   ],
+   "played": [
+    "Acolyte",
+    "Noble",
+    "Merchant"
+   ],
+   "draw": 0,
+   "discard": 8,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "rm_lux",
+   "side": "Luxuries"
+  },
+  {
+   "r": 2,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 1,
+    "lux": 1
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "worker_artisan",
+    "gold_food"
+   ],
+   "played": [
+    "Acolyte",
+    "Noble",
+    "Merchant",
+    "Luxuries"
+   ],
+   "draw": 0,
+   "discard": 8,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "buy",
+   "card": "church_cathedral"
+  },
+  {
+   "r": 2,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 0,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "worker_artisan",
+    "gold_food"
+   ],
+   "played": [
+    "Acolyte",
+    "Noble",
+    "Merchant",
+    "Luxuries"
+   ],
+   "draw": 0,
+   "discard": 9,
+   "owned": 15,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "worker_artisan",
+   "side": "Worker",
+   "res": [
+    "gold"
+   ]
+  },
+  {
+   "r": 2,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 0,
+    "soldiers_knights": 1,
+    "towns_cities": 1
+   },
+   "hand": [
+    "gold_food"
+   ],
+   "played": [
+    "Acolyte",
+    "Noble",
+    "Merchant",
+    "Luxuries",
+    "Worker"
+   ],
+   "draw": 0,
+   "discard": 9,
+   "owned": 15,
+   "rivals": [
+    0
+   ],
+   "a": "buy",
+   "card": "towns_cities"
+  },
+  {
+   "r": 2,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 0,
+    "soldiers_knights": 1,
+    "towns_cities": 0
+   },
+   "hand": [
+    "gold_food"
+   ],
+   "played": [
+    "Acolyte",
+    "Noble",
+    "Merchant",
+    "Luxuries",
+    "Worker"
+   ],
+   "draw": 0,
+   "discard": 10,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "endTurn"
+  },
+  {
+   "r": 2,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "gold_food",
+    "rm_lux",
+    "acolyte_scholar",
+    "stone_ore",
+    "stone_ore"
+   ],
+   "played": [],
+   "draw": 2,
+   "discard": 7,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "gold_food",
+   "side": "Food"
+  },
+  {
+   "r": 2,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "rm_lux",
+    "acolyte_scholar",
+    "stone_ore",
+    "stone_ore"
+   ],
+   "played": [
+    "Food"
+   ],
+   "draw": 2,
+   "discard": 7,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "stone_ore",
+   "side": "Stone"
+  },
+  {
+   "r": 2,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "rm_lux",
+    "acolyte_scholar",
+    "stone_ore"
+   ],
+   "played": [
+    "Food",
+    "Stone"
+   ],
+   "draw": 2,
+   "discard": 7,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "stone_ore",
+   "side": "Stone"
+  },
+  {
+   "r": 2,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 2,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "rm_lux",
+    "acolyte_scholar"
+   ],
+   "played": [
+    "Food",
+    "Stone",
+    "Stone"
+   ],
+   "draw": 2,
+   "discard": 7,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "rm_lux",
+   "side": "Luxuries"
+  },
+  {
+   "r": 2,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 2,
+    "ore": 0,
+    "rm": 0,
+    "lux": 1
+   },
+   "unlock": {},
+   "hand": [
+    "acolyte_scholar"
+   ],
+   "played": [
+    "Food",
+    "Stone",
+    "Stone",
+    "Luxuries"
+   ],
+   "draw": 2,
+   "discard": 7,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "acolyte_scholar",
+   "side": "Acolyte"
+  },
+  {
+   "r": 2,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 2,
+    "ore": 0,
+    "rm": 0,
+    "lux": 1
+   },
+   "unlock": {
+    "church_cathedral": 1
+   },
+   "hand": [
+    "acolyte_scholar"
+   ],
+   "played": [
+    "Food",
+    "Stone",
+    "Stone",
+    "Luxuries",
+    "Acolyte"
+   ],
+   "draw": 1,
+   "discard": 7,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "acolyte_scholar",
+   "side": "Acolyte"
+  },
+  {
+   "r": 2,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 2,
+    "ore": 0,
+    "rm": 0,
+    "lux": 1
+   },
+   "unlock": {
+    "church_cathedral": 2
+   },
+   "hand": [
+    "noble_merchant"
+   ],
+   "played": [
+    "Food",
+    "Stone",
+    "Stone",
+    "Luxuries",
+    "Acolyte",
+    "Acolyte"
+   ],
+   "draw": 0,
+   "discard": 7,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Noble"
+  },
+  {
+   "r": 2,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 2,
+    "ore": 0,
+    "rm": 0,
+    "lux": 3
+   },
+   "unlock": {
+    "church_cathedral": 2,
+    "soldiers_knights": 1
+   },
+   "hand": [],
+   "played": [
+    "Food",
+    "Stone",
+    "Stone",
+    "Luxuries",
+    "Acolyte",
+    "Acolyte",
+    "Noble"
+   ],
+   "draw": 0,
+   "discard": 7,
+   "owned": 14,
+   "rivals": [
+    0
+   ],
+   "a": "buy",
+   "card": "church_cathedral"
+  },
+  {
+   "r": 2,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 2
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [],
+   "played": [
+    "Food",
+    "Stone",
+    "Stone",
+    "Luxuries",
+    "Acolyte",
+    "Acolyte",
+    "Noble"
+   ],
+   "draw": 0,
+   "discard": 8,
+   "owned": 15,
+   "rivals": [
+    0
+   ],
+   "a": "buy",
+   "card": "church_cathedral"
+  },
+  {
+   "r": 2,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 1
+   },
+   "unlock": {
+    "church_cathedral": 0,
+    "soldiers_knights": 1
+   },
+   "hand": [],
+   "played": [
+    "Food",
+    "Stone",
+    "Stone",
+    "Luxuries",
+    "Acolyte",
+    "Acolyte",
+    "Noble"
+   ],
+   "draw": 0,
+   "discard": 9,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "endTurn"
+  },
+  {
+   "r": 3,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "gold_food",
+    "stone_ore",
+    "acolyte_scholar",
+    "towns_cities"
+   ],
+   "played": [],
+   "draw": 11,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "gold_food",
+   "side": "Gold"
+  },
+  {
+   "r": 3,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "stone_ore",
+    "acolyte_scholar",
+    "towns_cities"
+   ],
+   "played": [
+    "Gold"
+   ],
+   "draw": 11,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "acolyte_scholar",
+   "side": "Scholar"
+  },
+  {
+   "r": 3,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "stone_ore",
+    "towns_cities",
+    "rm_lux",
+    "noble_merchant",
+    "church_cathedral"
+   ],
+   "played": [
+    "Gold",
+    "Scholar"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "church_cathedral",
+   "side": "Church"
+  },
+  {
+   "r": 3,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "stone_ore",
+    "towns_cities",
+    "rm_lux",
+    "noble_merchant",
+    "gold_food",
+    "acolyte_scholar",
+    "towns_cities"
+   ],
+   "played": [
+    "Gold",
+    "Scholar",
+    "Church"
+   ],
+   "draw": 5,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "gold_food",
+   "side": "Gold"
+  },
+  {
+   "r": 3,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "stone_ore",
+    "towns_cities",
+    "rm_lux",
+    "noble_merchant",
+    "acolyte_scholar",
+    "towns_cities"
+   ],
+   "played": [
+    "Gold",
+    "Scholar",
+    "Church",
+    "Gold"
+   ],
+   "draw": 5,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "acolyte_scholar",
+   "side": "Scholar"
+  },
+  {
+   "r": 3,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "stone_ore",
+    "towns_cities",
+    "rm_lux",
+    "noble_merchant",
+    "towns_cities",
+    "stone_ore",
+    "noble_merchant",
+    "rm_lux"
+   ],
+   "played": [
+    "Gold",
+    "Scholar",
+    "Church",
+    "Gold",
+    "Scholar"
+   ],
+   "draw": 2,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "rm_lux",
+   "side": "Raw Materials"
+  },
+  {
+   "r": 3,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "stone_ore",
+    "towns_cities",
+    "noble_merchant",
+    "towns_cities",
+    "stone_ore",
+    "noble_merchant",
+    "rm_lux"
+   ],
+   "played": [
+    "Gold",
+    "Scholar",
+    "Church",
+    "Gold",
+    "Scholar",
+    "Raw Materials"
+   ],
+   "draw": 2,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "rm_lux",
+   "side": "Raw Materials"
+  },
+  {
+   "r": 3,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 2,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "stone_ore",
+    "towns_cities",
+    "noble_merchant",
+    "towns_cities",
+    "stone_ore",
+    "noble_merchant"
+   ],
+   "played": [
+    "Gold",
+    "Scholar",
+    "Church",
+    "Gold",
+    "Scholar",
+    "Raw Materials",
+    "Raw Materials"
+   ],
+   "draw": 2,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Merchant",
+   "res": [
+    "gold",
+    "food"
+   ],
+   "payRes": [
+    "rm",
+    "rm"
+   ]
+  },
+  {
+   "r": 3,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 1,
+    "food": 1,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "stone_ore",
+    "towns_cities",
+    "noble_merchant",
+    "towns_cities",
+    "stone_ore"
+   ],
+   "played": [
+    "Gold",
+    "Scholar",
+    "Church",
+    "Gold",
+    "Scholar",
+    "Raw Materials",
+    "Raw Materials",
+    "Merchant"
+   ],
+   "draw": 2,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "stone_ore",
+   "side": "Stone"
+  },
+  {
+   "r": 3,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 1,
+    "food": 1,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "stone_ore",
+    "towns_cities",
+    "noble_merchant",
+    "towns_cities"
+   ],
+   "played": [
+    "Gold",
+    "Scholar",
+    "Church",
+    "Gold",
+    "Scholar",
+    "Raw Materials",
+    "Raw Materials",
+    "Merchant",
+    "Stone"
+   ],
+   "draw": 2,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "stone_ore",
+   "side": "Stone"
+  },
+  {
+   "r": 3,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 1,
+    "food": 1,
+    "stone": 2,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "towns_cities",
+    "noble_merchant",
+    "towns_cities"
+   ],
+   "played": [
+    "Gold",
+    "Scholar",
+    "Church",
+    "Gold",
+    "Scholar",
+    "Raw Materials",
+    "Raw Materials",
+    "Merchant",
+    "Stone",
+    "Stone"
+   ],
+   "draw": 2,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Merchant",
+   "res": [
+    "gold",
+    "food"
+   ],
+   "payRes": [
+    "stone",
+    "stone"
+   ]
+  },
+  {
+   "r": 3,
+   "seat": 0,
+   "bot": false,
+   "favor": 0,
+   "pool": {
+    "gold": 2,
+    "food": 2,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "towns_cities",
+    "towns_cities"
+   ],
+   "played": [
+    "Gold",
+    "Scholar",
+    "Church",
+    "Gold",
+    "Scholar",
+    "Raw Materials",
+    "Raw Materials",
+    "Merchant",
+    "Stone",
+    "Stone",
+    "Merchant"
+   ],
+   "draw": 2,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "towns_cities",
+   "side": "City"
+  },
+  {
+   "r": 3,
+   "seat": 0,
+   "bot": false,
+   "favor": 3,
+   "pool": {
+    "gold": 1,
+    "food": 1,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "towns_cities"
+   ],
+   "played": [
+    "Gold",
+    "Scholar",
+    "Church",
+    "Gold",
+    "Scholar",
+    "Raw Materials",
+    "Raw Materials",
+    "Merchant",
+    "Stone",
+    "Stone",
+    "Merchant",
+    "City"
+   ],
+   "draw": 2,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "play",
+   "card": "towns_cities",
+   "side": "City"
+  },
+  {
+   "r": 3,
+   "seat": 0,
+   "bot": false,
+   "favor": 6,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan"
+   ],
+   "played": [
+    "Gold",
+    "Scholar",
+    "Church",
+    "Gold",
+    "Scholar",
+    "Raw Materials",
+    "Raw Materials",
+    "Merchant",
+    "Stone",
+    "Stone",
+    "Merchant",
+    "City",
+    "City"
+   ],
+   "draw": 2,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    0
+   ],
+   "a": "endTurn"
+  },
+  {
+   "r": 3,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "church_cathedral",
+    "church_cathedral",
+    "worker_artisan",
+    "acolyte_scholar",
+    "stone_ore"
+   ],
+   "played": [],
+   "draw": 11,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    6
+   ],
+   "a": "play",
+   "card": "church_cathedral",
+   "side": "Church"
+  },
+  {
+   "r": 3,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "church_cathedral",
+    "worker_artisan",
+    "acolyte_scholar",
+    "stone_ore",
+    "gold_food",
+    "gold_food",
+    "worker_artisan"
+   ],
+   "played": [
+    "Church"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    6
+   ],
+   "a": "play",
+   "card": "gold_food",
+   "side": "Food"
+  },
+  {
+   "r": 3,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "church_cathedral",
+    "worker_artisan",
+    "acolyte_scholar",
+    "stone_ore",
+    "gold_food",
+    "worker_artisan"
+   ],
+   "played": [
+    "Church",
+    "Food"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    6
+   ],
+   "a": "play",
+   "card": "acolyte_scholar",
+   "side": "Acolyte"
+  },
+  {
+   "r": 3,
+   "seat": 1,
+   "bot": true,
+   "favor": 0,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1
+   },
+   "hand": [
+    "church_cathedral",
+    "worker_artisan",
+    "stone_ore",
+    "gold_food",
+    "worker_artisan",
+    "noble_merchant"
+   ],
+   "played": [
+    "Church",
+    "Food",
+    "Acolyte"
+   ],
+   "draw": 7,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    6
+   ],
+   "a": "play",
+   "card": "church_cathedral",
+   "side": "Cathedral",
+   "discarded": [
+    "stone_ore",
+    "gold_food",
+    "worker_artisan"
+   ]
+  },
+  {
+   "r": 3,
+   "seat": 1,
+   "bot": true,
+   "favor": 2,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1
+   },
+   "hand": [
+    "worker_artisan",
+    "noble_merchant"
+   ],
+   "played": [
+    "Church",
+    "Food",
+    "Acolyte",
+    "Cathedral"
+   ],
+   "draw": 7,
+   "discard": 3,
+   "owned": 16,
+   "rivals": [
+    6
+   ],
+   "a": "play",
+   "card": "worker_artisan",
+   "side": "Worker",
+   "res": [
+    "stone"
+   ]
+  },
+  {
+   "r": 3,
+   "seat": 1,
+   "bot": true,
+   "favor": 2,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "towns_cities": 1
+   },
+   "hand": [
+    "noble_merchant"
+   ],
+   "played": [
+    "Church",
+    "Food",
+    "Acolyte",
+    "Cathedral",
+    "Worker"
+   ],
+   "draw": 7,
+   "discard": 3,
+   "owned": 16,
+   "rivals": [
+    6
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Noble"
+  },
+  {
+   "r": 3,
+   "seat": 1,
+   "bot": true,
+   "favor": 2,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 2
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "towns_cities": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [],
+   "played": [
+    "Church",
+    "Food",
+    "Acolyte",
+    "Cathedral",
+    "Worker",
+    "Noble"
+   ],
+   "draw": 7,
+   "discard": 3,
+   "owned": 16,
+   "rivals": [
+    6
+   ],
+   "a": "buy",
+   "card": "church_cathedral"
+  },
+  {
+   "r": 3,
+   "seat": 1,
+   "bot": true,
+   "favor": 2,
+   "pool": {
+    "gold": 0,
+    "food": 1,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 1
+   },
+   "unlock": {
+    "church_cathedral": 0,
+    "towns_cities": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [],
+   "played": [
+    "Church",
+    "Food",
+    "Acolyte",
+    "Cathedral",
+    "Worker",
+    "Noble"
+   ],
+   "draw": 7,
+   "discard": 4,
+   "owned": 17,
+   "rivals": [
+    6
+   ],
+   "a": "endTurn"
+  },
+  {
+   "r": 4,
+   "seat": 0,
+   "bot": false,
+   "favor": 6,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "church_cathedral",
+    "worker_artisan",
+    "gold_food",
+    "towns_cities",
+    "towns_cities"
+   ],
+   "played": [],
+   "draw": 11,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    2
+   ],
+   "a": "play",
+   "card": "church_cathedral",
+   "side": "Church"
+  },
+  {
+   "r": 4,
+   "seat": 0,
+   "bot": false,
+   "favor": 6,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "gold_food",
+    "towns_cities",
+    "towns_cities",
+    "rm_lux",
+    "stone_ore",
+    "gold_food"
+   ],
+   "played": [
+    "Church"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    2
+   ],
+   "a": "play",
+   "card": "gold_food",
+   "side": "Gold"
+  },
+  {
+   "r": 4,
+   "seat": 0,
+   "bot": false,
+   "favor": 6,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "towns_cities",
+    "towns_cities",
+    "rm_lux",
+    "stone_ore",
+    "gold_food"
+   ],
+   "played": [
+    "Church",
+    "Gold"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    2
+   ],
+   "a": "play",
+   "card": "gold_food",
+   "side": "Food"
+  },
+  {
+   "r": 4,
+   "seat": 0,
+   "bot": false,
+   "favor": 6,
+   "pool": {
+    "gold": 1,
+    "food": 1,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "towns_cities",
+    "towns_cities",
+    "rm_lux",
+    "stone_ore"
+   ],
+   "played": [
+    "Church",
+    "Gold",
+    "Food"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    2
+   ],
+   "a": "play",
+   "card": "towns_cities",
+   "side": "City"
+  },
+  {
+   "r": 4,
+   "seat": 0,
+   "bot": false,
+   "favor": 9,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "towns_cities",
+    "rm_lux",
+    "stone_ore"
+   ],
+   "played": [
+    "Church",
+    "Gold",
+    "Food",
+    "City"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    2
+   ],
+   "a": "play",
+   "card": "stone_ore",
+   "side": "Stone"
+  },
+  {
+   "r": 4,
+   "seat": 0,
+   "bot": false,
+   "favor": 9,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "towns_cities",
+    "rm_lux"
+   ],
+   "played": [
+    "Church",
+    "Gold",
+    "Food",
+    "City",
+    "Stone"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    2
+   ],
+   "a": "play",
+   "card": "worker_artisan",
+   "side": "Artisan"
+  },
+  {
+   "r": 4,
+   "seat": 0,
+   "bot": false,
+   "favor": 10,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "towns_cities",
+    "rm_lux"
+   ],
+   "played": [
+    "Church",
+    "Gold",
+    "Food",
+    "City",
+    "Stone",
+    "Artisan"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 16,
+   "rivals": [
+    2
+   ],
+   "a": "play",
+   "card": "towns_cities",
+   "side": "Town",
+   "pick": "gold_food"
+  },
+  {
+   "r": 4,
+   "seat": 0,
+   "bot": false,
+   "favor": 10,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "rm_lux",
+    "gold_food"
+   ],
+   "played": [
+    "Church",
+    "Gold",
+    "Food",
+    "City",
+    "Stone",
+    "Artisan",
+    "Town"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 17,
+   "rivals": [
+    2
+   ],
+   "a": "endTurn"
+  },
+  {
+   "r": 4,
+   "seat": 1,
+   "bot": true,
+   "favor": 2,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "acolyte_scholar",
+    "rm_lux",
+    "noble_merchant",
+    "stone_ore",
+    "noble_merchant"
+   ],
+   "played": [],
+   "draw": 2,
+   "discard": 10,
+   "owned": 17,
+   "rivals": [
+    10
+   ],
+   "a": "play",
+   "card": "stone_ore",
+   "side": "Stone"
+  },
+  {
+   "r": 4,
+   "seat": 1,
+   "bot": true,
+   "favor": 2,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "acolyte_scholar",
+    "rm_lux",
+    "noble_merchant",
+    "noble_merchant"
+   ],
+   "played": [
+    "Stone"
+   ],
+   "draw": 2,
+   "discard": 10,
+   "owned": 17,
+   "rivals": [
+    10
+   ],
+   "a": "play",
+   "card": "rm_lux",
+   "side": "Raw Materials"
+  },
+  {
+   "r": 4,
+   "seat": 1,
+   "bot": true,
+   "favor": 2,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "acolyte_scholar",
+    "noble_merchant",
+    "noble_merchant"
+   ],
+   "played": [
+    "Stone",
+    "Raw Materials"
+   ],
+   "draw": 2,
+   "discard": 10,
+   "owned": 17,
+   "rivals": [
+    10
+   ],
+   "a": "play",
+   "card": "acolyte_scholar",
+   "side": "Acolyte"
+  },
+  {
+   "r": 4,
+   "seat": 1,
+   "bot": true,
+   "favor": 2,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1
+   },
+   "hand": [
+    "noble_merchant",
+    "noble_merchant",
+    "worker_artisan"
+   ],
+   "played": [
+    "Stone",
+    "Raw Materials",
+    "Acolyte"
+   ],
+   "draw": 1,
+   "discard": 10,
+   "owned": 17,
+   "rivals": [
+    10
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Noble"
+  },
+  {
+   "r": 4,
+   "seat": 1,
+   "bot": true,
+   "favor": 2,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 1,
+    "lux": 2
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "noble_merchant",
+    "worker_artisan"
+   ],
+   "played": [
+    "Stone",
+    "Raw Materials",
+    "Acolyte",
+    "Noble"
+   ],
+   "draw": 1,
+   "discard": 10,
+   "owned": 17,
+   "rivals": [
+    10
+   ],
+   "a": "buy",
+   "card": "rm_lux"
+  },
+  {
+   "r": 4,
+   "seat": 1,
+   "bot": true,
+   "favor": 2,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 1
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "noble_merchant",
+    "worker_artisan"
+   ],
+   "played": [
+    "Stone",
+    "Raw Materials",
+    "Acolyte",
+    "Noble"
+   ],
+   "draw": 1,
+   "discard": 11,
+   "owned": 18,
+   "rivals": [
+    10
+   ],
+   "a": "play",
+   "card": "worker_artisan",
+   "side": "Artisan"
+  },
+  {
+   "r": 4,
+   "seat": 1,
+   "bot": true,
+   "favor": 3,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 1
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "noble_merchant"
+   ],
+   "played": [
+    "Stone",
+    "Raw Materials",
+    "Acolyte",
+    "Noble",
+    "Artisan"
+   ],
+   "draw": 1,
+   "discard": 11,
+   "owned": 18,
+   "rivals": [
+    10
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Noble"
+  },
+  {
+   "r": 4,
+   "seat": 1,
+   "bot": true,
+   "favor": 3,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 3
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 2
+   },
+   "hand": [],
+   "played": [
+    "Stone",
+    "Raw Materials",
+    "Acolyte",
+    "Noble",
+    "Artisan",
+    "Noble"
+   ],
+   "draw": 1,
+   "discard": 11,
+   "owned": 18,
+   "rivals": [
+    10
+   ],
+   "a": "endTurn"
+  },
+  {
+   "r": 5,
+   "seat": 0,
+   "bot": false,
+   "favor": 10,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "noble_merchant",
+    "church_cathedral",
+    "acolyte_scholar",
+    "noble_merchant",
+    "worker_artisan"
+   ],
+   "played": [],
+   "draw": 3,
+   "discard": 9,
+   "owned": 17,
+   "rivals": [
+    3
+   ],
+   "a": "play",
+   "card": "church_cathedral",
+   "side": "Church"
+  },
+  {
+   "r": 5,
+   "seat": 0,
+   "bot": false,
+   "favor": 10,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "noble_merchant",
+    "acolyte_scholar",
+    "noble_merchant",
+    "worker_artisan",
+    "stone_ore",
+    "acolyte_scholar",
+    "rm_lux"
+   ],
+   "played": [
+    "Church"
+   ],
+   "draw": 0,
+   "discard": 9,
+   "owned": 17,
+   "rivals": [
+    3
+   ],
+   "a": "play",
+   "card": "acolyte_scholar",
+   "side": "Acolyte"
+  },
+  {
+   "r": 5,
+   "seat": 0,
+   "bot": false,
+   "favor": 10,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1
+   },
+   "hand": [
+    "noble_merchant",
+    "noble_merchant",
+    "worker_artisan",
+    "stone_ore",
+    "acolyte_scholar",
+    "rm_lux",
+    "worker_artisan"
+   ],
+   "played": [
+    "Church",
+    "Acolyte"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 17,
+   "rivals": [
+    3
+   ],
+   "a": "play",
+   "card": "stone_ore",
+   "side": "Stone"
+  },
+  {
+   "r": 5,
+   "seat": 0,
+   "bot": false,
+   "favor": 10,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1
+   },
+   "hand": [
+    "noble_merchant",
+    "noble_merchant",
+    "worker_artisan",
+    "acolyte_scholar",
+    "rm_lux",
+    "worker_artisan"
+   ],
+   "played": [
+    "Church",
+    "Acolyte",
+    "Stone"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 17,
+   "rivals": [
+    3
+   ],
+   "a": "play",
+   "card": "worker_artisan",
+   "side": "Artisan"
+  },
+  {
+   "r": 5,
+   "seat": 0,
+   "bot": false,
+   "favor": 11,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1
+   },
+   "hand": [
+    "noble_merchant",
+    "noble_merchant",
+    "acolyte_scholar",
+    "rm_lux",
+    "worker_artisan"
+   ],
+   "played": [
+    "Church",
+    "Acolyte",
+    "Stone",
+    "Artisan"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 17,
+   "rivals": [
+    3
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Noble"
+  },
+  {
+   "r": 5,
+   "seat": 0,
+   "bot": false,
+   "favor": 11,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 2
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "noble_merchant",
+    "acolyte_scholar",
+    "rm_lux",
+    "worker_artisan"
+   ],
+   "played": [
+    "Church",
+    "Acolyte",
+    "Stone",
+    "Artisan",
+    "Noble"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 17,
+   "rivals": [
+    3
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Merchant",
+   "res": [
+    "gold",
+    "gold"
+   ],
+   "payRes": [
+    "lux",
+    "lux"
+   ]
+  },
+  {
+   "r": 5,
+   "seat": 0,
+   "bot": false,
+   "favor": 11,
+   "pool": {
+    "gold": 2,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "acolyte_scholar",
+    "rm_lux",
+    "worker_artisan"
+   ],
+   "played": [
+    "Church",
+    "Acolyte",
+    "Stone",
+    "Artisan",
+    "Noble",
+    "Merchant"
+   ],
+   "draw": 8,
+   "discard": 0,
+   "owned": 17,
+   "rivals": [
+    3
+   ],
+   "a": "play",
+   "card": "acolyte_scholar",
+   "side": "Scholar"
+  },
+  {
+   "r": 5,
+   "seat": 0,
+   "bot": false,
+   "favor": 11,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "rm_lux",
+    "worker_artisan",
+    "church_cathedral",
+    "gold_food",
+    "rm_lux"
+   ],
+   "played": [
+    "Church",
+    "Acolyte",
+    "Stone",
+    "Artisan",
+    "Noble",
+    "Merchant",
+    "Scholar"
+   ],
+   "draw": 5,
+   "discard": 0,
+   "owned": 17,
+   "rivals": [
+    3
+   ],
+   "a": "play",
+   "card": "church_cathedral",
+   "side": "Church"
+  },
+  {
+   "r": 5,
+   "seat": 0,
+   "bot": false,
+   "favor": 11,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "rm_lux",
+    "worker_artisan",
+    "gold_food",
+    "rm_lux",
+    "gold_food",
+    "stone_ore",
+    "gold_food"
+   ],
+   "played": [
+    "Church",
+    "Acolyte",
+    "Stone",
+    "Artisan",
+    "Noble",
+    "Merchant",
+    "Scholar",
+    "Church"
+   ],
+   "draw": 2,
+   "discard": 0,
+   "owned": 17,
+   "rivals": [
+    3
+   ],
+   "a": "play",
+   "card": "stone_ore",
+   "side": "Stone"
+  },
+  {
+   "r": 5,
+   "seat": 0,
+   "bot": false,
+   "favor": 11,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "rm_lux",
+    "worker_artisan",
+    "gold_food",
+    "rm_lux",
+    "gold_food",
+    "gold_food"
+   ],
+   "played": [
+    "Church",
+    "Acolyte",
+    "Stone",
+    "Artisan",
+    "Noble",
+    "Merchant",
+    "Scholar",
+    "Church",
+    "Stone"
+   ],
+   "draw": 2,
+   "discard": 0,
+   "owned": 17,
+   "rivals": [
+    3
+   ],
+   "a": "play",
+   "card": "worker_artisan",
+   "side": "Artisan"
+  },
+  {
+   "r": 5,
+   "seat": 0,
+   "bot": false,
+   "favor": 12,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "rm_lux",
+    "gold_food",
+    "rm_lux",
+    "gold_food",
+    "gold_food"
+   ],
+   "played": [
+    "Church",
+    "Acolyte",
+    "Stone",
+    "Artisan",
+    "Noble",
+    "Merchant",
+    "Scholar",
+    "Church",
+    "Stone",
+    "Artisan"
+   ],
+   "draw": 2,
+   "discard": 0,
+   "owned": 17,
+   "rivals": [
+    3
+   ],
+   "a": "endTurn"
+  },
+  {
+   "r": 5,
+   "seat": 1,
+   "bot": true,
+   "favor": 3,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "rm_lux",
+    "church_cathedral",
+    "gold_food",
+    "worker_artisan",
+    "stone_ore"
+   ],
+   "played": [],
+   "draw": 13,
+   "discard": 0,
+   "owned": 18,
+   "rivals": [
+    12
+   ],
+   "a": "play",
+   "card": "rm_lux",
+   "side": "Raw Materials"
+  },
+  {
+   "r": 5,
+   "seat": 1,
+   "bot": true,
+   "favor": 3,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "church_cathedral",
+    "gold_food",
+    "worker_artisan",
+    "stone_ore"
+   ],
+   "played": [
+    "Raw Materials"
+   ],
+   "draw": 13,
+   "discard": 0,
+   "owned": 18,
+   "rivals": [
+    12
+   ],
+   "a": "play",
+   "card": "stone_ore",
+   "side": "Stone"
+  },
+  {
+   "r": 5,
+   "seat": 1,
+   "bot": true,
+   "favor": 3,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "church_cathedral",
+    "gold_food",
+    "worker_artisan"
+   ],
+   "played": [
+    "Raw Materials",
+    "Stone"
+   ],
+   "draw": 13,
+   "discard": 0,
+   "owned": 18,
+   "rivals": [
+    12
+   ],
+   "a": "play",
+   "card": "gold_food",
+   "side": "Gold"
+  },
+  {
+   "r": 5,
+   "seat": 1,
+   "bot": true,
+   "favor": 3,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "church_cathedral",
+    "worker_artisan"
+   ],
+   "played": [
+    "Raw Materials",
+    "Stone",
+    "Gold"
+   ],
+   "draw": 13,
+   "discard": 0,
+   "owned": 18,
+   "rivals": [
+    12
+   ],
+   "a": "play",
+   "card": "worker_artisan",
+   "side": "Artisan"
+  },
+  {
+   "r": 5,
+   "seat": 1,
+   "bot": true,
+   "favor": 4,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "church_cathedral"
+   ],
+   "played": [
+    "Raw Materials",
+    "Stone",
+    "Gold",
+    "Artisan"
+   ],
+   "draw": 13,
+   "discard": 0,
+   "owned": 18,
+   "rivals": [
+    12
+   ],
+   "a": "play",
+   "card": "church_cathedral",
+   "side": "Church"
+  },
+  {
+   "r": 5,
+   "seat": 1,
+   "bot": true,
+   "favor": 4,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "noble_merchant",
+    "acolyte_scholar",
+    "church_cathedral"
+   ],
+   "played": [
+    "Raw Materials",
+    "Stone",
+    "Gold",
+    "Artisan",
+    "Church"
+   ],
+   "draw": 10,
+   "discard": 0,
+   "owned": 18,
+   "rivals": [
+    12
+   ],
+   "a": "play",
+   "card": "acolyte_scholar",
+   "side": "Scholar"
+  },
+  {
+   "r": 5,
+   "seat": 1,
+   "bot": true,
+   "favor": 4,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "noble_merchant",
+    "church_cathedral",
+    "acolyte_scholar",
+    "rm_lux",
+    "church_cathedral"
+   ],
+   "played": [
+    "Raw Materials",
+    "Stone",
+    "Gold",
+    "Artisan",
+    "Church",
+    "Scholar"
+   ],
+   "draw": 7,
+   "discard": 0,
+   "owned": 18,
+   "rivals": [
+    12
+   ],
+   "a": "play",
+   "card": "church_cathedral",
+   "side": "Church"
+  },
+  {
+   "r": 5,
+   "seat": 1,
+   "bot": true,
+   "favor": 4,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "noble_merchant",
+    "acolyte_scholar",
+    "rm_lux",
+    "church_cathedral",
+    "worker_artisan",
+    "noble_merchant",
+    "gold_food"
+   ],
+   "played": [
+    "Raw Materials",
+    "Stone",
+    "Gold",
+    "Artisan",
+    "Church",
+    "Scholar",
+    "Church"
+   ],
+   "draw": 4,
+   "discard": 0,
+   "owned": 18,
+   "rivals": [
+    12
+   ],
+   "a": "play",
+   "card": "acolyte_scholar",
+   "side": "Acolyte"
+  },
+  {
+   "r": 5,
+   "seat": 1,
+   "bot": true,
+   "favor": 4,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1
+   },
+   "hand": [
+    "noble_merchant",
+    "rm_lux",
+    "church_cathedral",
+    "worker_artisan",
+    "noble_merchant",
+    "gold_food",
+    "rm_lux"
+   ],
+   "played": [
+    "Raw Materials",
+    "Stone",
+    "Gold",
+    "Artisan",
+    "Church",
+    "Scholar",
+    "Church",
+    "Acolyte"
+   ],
+   "draw": 3,
+   "discard": 0,
+   "owned": 18,
+   "rivals": [
+    12
+   ],
+   "a": "play",
+   "card": "church_cathedral",
+   "side": "Cathedral",
+   "discarded": [
+    "rm_lux",
+    "gold_food",
+    "rm_lux"
+   ]
+  },
+  {
+   "r": 5,
+   "seat": 1,
+   "bot": true,
+   "favor": 6,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1
+   },
+   "hand": [
+    "noble_merchant",
+    "worker_artisan",
+    "noble_merchant"
+   ],
+   "played": [
+    "Raw Materials",
+    "Stone",
+    "Gold",
+    "Artisan",
+    "Church",
+    "Scholar",
+    "Church",
+    "Acolyte",
+    "Cathedral"
+   ],
+   "draw": 3,
+   "discard": 3,
+   "owned": 18,
+   "rivals": [
+    12
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Noble"
+  },
+  {
+   "r": 5,
+   "seat": 1,
+   "bot": true,
+   "favor": 6,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 1,
+    "lux": 2
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "worker_artisan",
+    "noble_merchant"
+   ],
+   "played": [
+    "Raw Materials",
+    "Stone",
+    "Gold",
+    "Artisan",
+    "Church",
+    "Scholar",
+    "Church",
+    "Acolyte",
+    "Cathedral",
+    "Noble"
+   ],
+   "draw": 3,
+   "discard": 3,
+   "owned": 18,
+   "rivals": [
+    12
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Merchant",
+   "res": [
+    "stone",
+    "lux"
+   ],
+   "payRes": [
+    "lux",
+    "lux"
+   ]
+  },
+  {
+   "r": 5,
+   "seat": 1,
+   "bot": true,
+   "favor": 6,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 1,
+    "lux": 1
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "worker_artisan"
+   ],
+   "played": [
+    "Raw Materials",
+    "Stone",
+    "Gold",
+    "Artisan",
+    "Church",
+    "Scholar",
+    "Church",
+    "Acolyte",
+    "Cathedral",
+    "Noble",
+    "Merchant"
+   ],
+   "draw": 3,
+   "discard": 3,
+   "owned": 18,
+   "rivals": [
+    12
+   ],
+   "a": "buy",
+   "card": "rm_lux"
+  },
+  {
+   "r": 5,
+   "seat": 1,
+   "bot": true,
+   "favor": 6,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "worker_artisan"
+   ],
+   "played": [
+    "Raw Materials",
+    "Stone",
+    "Gold",
+    "Artisan",
+    "Church",
+    "Scholar",
+    "Church",
+    "Acolyte",
+    "Cathedral",
+    "Noble",
+    "Merchant"
+   ],
+   "draw": 3,
+   "discard": 4,
+   "owned": 19,
+   "rivals": [
+    12
+   ],
+   "a": "play",
+   "card": "worker_artisan",
+   "side": "Artisan"
+  },
+  {
+   "r": 5,
+   "seat": 1,
+   "bot": true,
+   "favor": 7,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "church_cathedral": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [],
+   "played": [
+    "Raw Materials",
+    "Stone",
+    "Gold",
+    "Artisan",
+    "Church",
+    "Scholar",
+    "Church",
+    "Acolyte",
+    "Cathedral",
+    "Noble",
+    "Merchant",
+    "Artisan"
+   ],
+   "draw": 3,
+   "discard": 4,
+   "owned": 19,
+   "rivals": [
+    12
+   ],
+   "a": "endTurn"
+  },
+  {
+   "r": 6,
+   "seat": 0,
+   "bot": false,
+   "favor": 12,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "towns_cities",
+    "towns_cities",
+    "noble_merchant",
+    "rm_lux",
+    "worker_artisan"
+   ],
+   "played": [],
+   "draw": 12,
+   "discard": 0,
+   "owned": 17,
+   "rivals": [
+    7
+   ],
+   "a": "play",
+   "card": "towns_cities",
+   "side": "Town",
+   "pick": "gold_food"
+  },
+  {
+   "r": 6,
+   "seat": 0,
+   "bot": false,
+   "favor": 12,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "towns_cities",
+    "noble_merchant",
+    "rm_lux",
+    "worker_artisan",
+    "gold_food"
+   ],
+   "played": [
+    "Town"
+   ],
+   "draw": 12,
+   "discard": 0,
+   "owned": 18,
+   "rivals": [
+    7
+   ],
+   "a": "play",
+   "card": "gold_food",
+   "side": "Gold"
+  },
+  {
+   "r": 6,
+   "seat": 0,
+   "bot": false,
+   "favor": 12,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "towns_cities",
+    "noble_merchant",
+    "rm_lux",
+    "worker_artisan"
+   ],
+   "played": [
+    "Town",
+    "Gold"
+   ],
+   "draw": 12,
+   "discard": 0,
+   "owned": 18,
+   "rivals": [
+    7
+   ],
+   "a": "play",
+   "card": "worker_artisan",
+   "side": "Worker",
+   "res": [
+    "food"
+   ]
+  },
+  {
+   "r": 6,
+   "seat": 0,
+   "bot": false,
+   "favor": 12,
+   "pool": {
+    "gold": 1,
+    "food": 1,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "towns_cities": 1
+   },
+   "hand": [
+    "towns_cities",
+    "noble_merchant",
+    "rm_lux"
+   ],
+   "played": [
+    "Town",
+    "Gold",
+    "Worker"
+   ],
+   "draw": 12,
+   "discard": 0,
+   "owned": 18,
+   "rivals": [
+    7
+   ],
+   "a": "play",
+   "card": "towns_cities",
+   "side": "City"
+  },
+  {
+   "r": 6,
+   "seat": 0,
+   "bot": false,
+   "favor": 15,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "towns_cities": 1
+   },
+   "hand": [
+    "noble_merchant",
+    "rm_lux"
+   ],
+   "played": [
+    "Town",
+    "Gold",
+    "Worker",
+    "City"
+   ],
+   "draw": 12,
+   "discard": 0,
+   "owned": 18,
+   "rivals": [
+    7
+   ],
+   "a": "endTurn"
+  },
+  {
+   "r": 6,
+   "seat": 1,
+   "bot": true,
+   "favor": 7,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "stone_ore",
+    "worker_artisan",
+    "noble_merchant",
+    "worker_artisan",
+    "acolyte_scholar"
+   ],
+   "played": [],
+   "draw": 14,
+   "discard": 0,
+   "owned": 19,
+   "rivals": [
+    15
+   ],
+   "a": "play",
+   "card": "stone_ore",
+   "side": "Stone"
+  },
+  {
+   "r": 6,
+   "seat": 1,
+   "bot": true,
+   "favor": 7,
+   "pool": {
+    "gold": 0,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {},
+   "hand": [
+    "worker_artisan",
+    "noble_merchant",
+    "worker_artisan",
+    "acolyte_scholar"
+   ],
+   "played": [
+    "Stone"
+   ],
+   "draw": 14,
+   "discard": 0,
+   "owned": 19,
+   "rivals": [
+    15
+   ],
+   "a": "play",
+   "card": "worker_artisan",
+   "side": "Worker",
+   "res": [
+    "gold"
+   ]
+  },
+  {
+   "r": 6,
+   "seat": 1,
+   "bot": true,
+   "favor": 7,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 1,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "towns_cities": 1
+   },
+   "hand": [
+    "noble_merchant",
+    "worker_artisan",
+    "acolyte_scholar"
+   ],
+   "played": [
+    "Stone",
+    "Worker"
+   ],
+   "draw": 14,
+   "discard": 0,
+   "owned": 19,
+   "rivals": [
+    15
+   ],
+   "a": "play",
+   "card": "worker_artisan",
+   "side": "Artisan"
+  },
+  {
+   "r": 6,
+   "seat": 1,
+   "bot": true,
+   "favor": 8,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 0
+   },
+   "unlock": {
+    "towns_cities": 1
+   },
+   "hand": [
+    "noble_merchant",
+    "acolyte_scholar"
+   ],
+   "played": [
+    "Stone",
+    "Worker",
+    "Artisan"
+   ],
+   "draw": 14,
+   "discard": 0,
+   "owned": 19,
+   "rivals": [
+    15
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Noble"
+  },
+  {
+   "r": 6,
+   "seat": 1,
+   "bot": true,
+   "favor": 8,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 2
+   },
+   "unlock": {
+    "towns_cities": 1,
+    "soldiers_knights": 1
+   },
+   "hand": [
+    "acolyte_scholar"
+   ],
+   "played": [
+    "Stone",
+    "Worker",
+    "Artisan",
+    "Noble"
+   ],
+   "draw": 14,
+   "discard": 0,
+   "owned": 19,
+   "rivals": [
+    15
+   ],
+   "a": "play",
+   "card": "acolyte_scholar",
+   "side": "Acolyte"
+  },
+  {
+   "r": 6,
+   "seat": 1,
+   "bot": true,
+   "favor": 8,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 2
+   },
+   "unlock": {
+    "towns_cities": 1,
+    "soldiers_knights": 1,
+    "church_cathedral": 1
+   },
+   "hand": [
+    "noble_merchant"
+   ],
+   "played": [
+    "Stone",
+    "Worker",
+    "Artisan",
+    "Noble",
+    "Acolyte"
+   ],
+   "draw": 13,
+   "discard": 0,
+   "owned": 19,
+   "rivals": [
+    15
+   ],
+   "a": "play",
+   "card": "noble_merchant",
+   "side": "Noble"
+  },
+  {
+   "r": 6,
+   "seat": 1,
+   "bot": true,
+   "favor": 8,
+   "pool": {
+    "gold": 1,
+    "food": 0,
+    "stone": 0,
+    "ore": 0,
+    "rm": 0,
+    "lux": 4
+   },
+   "unlock": {
+    "towns_cities": 1,
+    "soldiers_knights": 2,
+    "church_cathedral": 1
+   },
+   "hand": [],
+   "played": [
+    "Stone",
+    "Worker",
+    "Artisan",
+    "Noble",
+    "Acolyte",
+    "Noble"
+   ],
+   "draw": 13,
+   "discard": 0,
+   "owned": 19,
+   "rivals": [
+    15
+   ],
+   "a": "endTurn"
+  }
+ ],
+ "result": {
+  "ended": "2026-12-03T18:08:49.048Z",
+  "rounds": 6,
+  "favor": [
+   15,
+   8
+  ],
+  "favorBy": [
+   {
+    "City": 12,
+    "Artisan": 3
+   },
+   {
+    "Cathedral": 4,
+    "Artisan": 4
+   }
+  ],
+  "decks": [
+   [
+    "church_cathedral",
+    "acolyte_scholar",
+    "gold_food",
+    "stone_ore",
+    "church_cathedral",
+    "rm_lux",
+    "worker_artisan",
+    "gold_food",
+    "gold_food",
+    "noble_merchant",
+    "stone_ore",
+    "acolyte_scholar",
+    "towns_cities",
+    "gold_food",
+    "worker_artisan",
+    "towns_cities",
+    "noble_merchant",
+    "rm_lux"
+   ],
+   [
+    "gold_food",
+    "acolyte_scholar",
+    "rm_lux",
+    "rm_lux",
+    "gold_food",
+    "rm_lux",
+    "stone_ore",
+    "noble_merchant",
+    "church_cathedral",
+    "worker_artisan",
+    "church_cathedral",
+    "church_cathedral",
+    "rm_lux",
+    "stone_ore",
+    "worker_artisan",
+    "worker_artisan",
+    "noble_merchant",
+    "acolyte_scholar",
+    "noble_merchant"
+   ]
+  ],
+  "winners": [
+   0
+  ]
+ }
+}
