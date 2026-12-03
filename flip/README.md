@@ -28,7 +28,7 @@ unless they say otherwise.)
 | Noble / Merchant | Ore, Luxuries | +2 Luxuries; lets you buy Soldiers/Knights | Give up any 2 of your resources: +2 of your choice |
 | Soldiers / Knights | Food, Ore + a Noble | +2 Gold | −1 Ore: +1 Favor |
 | Town / City | Gold, Raw Materials + a Worker | Take a Resource card into your hand | −1 Gold, −1 Food: +2 Favor |
-| Church / Cathedral | Stone, Luxuries + an Acolyte | Draw 3 | Discard 3: +2 Favor |
+| Church / Cathedral | Stone, Luxuries + an Acolyte | Draw 3 | Discard 2: +2 Favor |
 
 Start: two of each of the six cards above the line (12). Hands of 5.
 
@@ -209,3 +209,9 @@ target 15: 8.0 rounds with 2 players (7–10) and 8.0 with 4; about 11 plays and
 Artisan 15%, City 6%, Knights 4%. The computer barely used City even at +3, so these figures mostly show the computer;
 the person's games will tell how much the change slows the City strategy. The City builder style now wins 18% against the
 standard computer (it was 34% with City at +3).
+
+## Cathedral: discard 2 for +2 Favor (3 December)
+
+Cathedral now discards **2** other cards for +2 Favor (was 3), with City at +2. Two computer dukes, target 15: 7.3 rounds
+with 2 players (6–9) and 7.0 with 4 (6–8); about 11 plays and 2 buys a turn; Favor from Cathedral 83%, Artisan 10%,
+City 4%, Knights 2%. The City builder style wins 14% against the standard computer.

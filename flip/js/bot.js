@@ -34,7 +34,10 @@ function perShow(id, avg) {
     case 'noble_merchant': return 2 * RES_FAVOR * 0.8 + 0.1;
     case 'soldiers_knights': return Math.max(2 * RES_FAVOR, (1 - RES_FAVOR) * CAN_PAY);
     case 'towns_cities': return Math.max(RES_FAVOR * 1.2, (CITY_FAVOR - 2 * RES_FAVOR) * CAN_PAY);
-    case 'church_cathedral': return Math.max(3 * avg, 2 - 3 * avg);
+    case 'church_cathedral': {
+      const cath = CARD.church_cathedral.sides[1].fx.discardFor; // read from the card: it has changed before
+      return Math.max(3 * avg, cath.favor - cath.n * avg);
+    }
     default: {
       const d = CARD[id];
       return d ? Math.max(...d.sides.map((side) => sideValue(side.fx, avg))) : avg;

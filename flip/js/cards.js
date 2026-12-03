@@ -51,7 +51,7 @@ c('towns_cities', 'victory', { gold: 1, rm: 1 }, [
   { name: 'City', icon: 'city', fx: { pay: { gold: 1, food: 1 }, favor: 2 } }], { needs: 'worker_artisan', needsSide: 'Worker' });
 c('church_cathedral', 'victory', { stone: 1, lux: 1 }, [
   { name: 'Church', icon: 'church', fx: { draw: 3 } },
-  { name: 'Cathedral', icon: 'cathedral', fx: { discardFor: { n: 3, favor: 2 } } }], { needs: 'acolyte_scholar', needsSide: 'Acolyte' });
+  { name: 'Cathedral', icon: 'cathedral', fx: { discardFor: { n: 2, favor: 2 } } }], { needs: 'acolyte_scholar', needsSide: 'Acolyte' });
 
 export const CARDS = list;
 export const CARD = Object.fromEntries(list.map((x) => [x.id, x]));
