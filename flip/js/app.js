@@ -4,7 +4,7 @@
 import { installSprite } from '../../js/ui/icons.js';
 import { CARD, CARDS, RES, RES_NAME, RESOURCE_CARDS, PEOPLE_CARDS, VICTORY_CARDS, HAND_SIZE } from './cards.js';
 import { newGame, apply, current, canBuy, canPay, sideWorks, ownedCards, STATE_VERSION, DEFAULT_TARGET } from './engine.js';
-import { botAction } from './bot.js';
+import { botAction, STYLES } from './bot.js';
 import { h, icon, rich, flipFace } from './faces.js';
 import { startRecord, noteMove, finishRecord, savedRecords, clearRecords, download, stamp } from './recorder.js';
 
@@ -106,8 +106,9 @@ function showHome() {
       list.append(h('div', { class: 'seat' },
         h('span', { class: 'dot', style: { background: COLORS[i] } }),
         h('input', { class: 'field', value: s.name, maxlength: 20, oninput: (e) => { s.name = e.target.value; } }),
-        h('select', { class: 'field sel', onchange: (e) => { s.bot = e.target.value === 'bot'; } },
-          h('option', { value: 'human', selected: !s.bot }, 'Person'), h('option', { value: 'bot', selected: s.bot }, 'Computer')),
+        h('select', { class: 'field sel', onchange: (e) => { s.bot = e.target.value !== 'human'; s.style = s.bot ? e.target.value : null; } },
+          h('option', { value: 'human', selected: !s.bot }, 'Person'),
+          Object.entries(STYLES).map(([k, st]) => h('option', { value: k, selected: s.bot && (s.style || 'standard') === k }, st.label))),
         seats.length > 2 ? h('button', { class: 'btn quiet', onclick: () => { seats.splice(i, 1); draw(); }, 'aria-label': 'Remove' }, '✕') : null));
     });
     if (seats.length < 4) list.append(h('button', { class: 'btn', onclick: () => { seats.push({ name: ['Duchess Mathilde', 'Duke Osric', 'Duchess Ysolde', 'Duke Godfrey'][seats.length] || 'Duke', bot: true }); draw(); } }, '+ Add a duke'));
@@ -136,7 +137,7 @@ function showHome() {
 function localName() { try { return localStorage.getItem('duelingdukes.name') || ''; } catch { return ''; } }
 
 function startGame(seats) {
-  state = newGame({ target: prefs.target || DEFAULT_TARGET, players: seats.map((s, i) => ({ name: s.name, bot: s.bot, color: COLORS[i] })) });
+  state = newGame({ target: prefs.target || DEFAULT_TARGET, players: seats.map((s, i) => ({ name: s.name, bot: s.bot, style: s.bot ? s.style || 'standard' : null, color: COLORS[i] })) });
   startRecord(state);
   ui = freshUi();
   const hs = humans();
@@ -195,7 +196,7 @@ function scheduleBot() {
   botTimer = setTimeout(() => {
     botTimer = null;
     if (!state || state.ended) return;
-    act(botAction(state, { rollouts: 6 }));
+    act(botAction(state, { rollouts: 6, bias: (STYLES[current(state).style] || STYLES.standard).bias }));
     afterChange();
   }, DELAYS[prefs.speed] ?? 600);
 }
@@ -310,7 +311,7 @@ function supplyEl(myTurn, viewer) {
 function rivalsEl() {
   return h('section', { class: 'rivals' }, state.players.map((p, i) => h('div', { class: 'rival' + (i === state.turn ? ' active' : '') },
     h('div', { class: 'r-head' }, h('span', { class: 'dot', style: { background: p.color } }), h('b', {}, p.name),
-      p.bot ? h('span', { class: 'muted small' }, ' (computer)') : null, h('span', { class: 'spacer' }),
+      p.bot ? h('span', { class: 'muted small' }, p.style === 'citybuilder' ? ' (City builder)' : ' (computer)') : null, h('span', { class: 'spacer' }),
       h('span', { class: 'fp-chip', title: 'Favor' }, `${p.favor} / ${state.target}`)),
     h('div', { class: 'favor-bar' }, h('div', { style: { width: Math.min(100, 100 * p.favor / state.target) + '%' } })),
     h('div', { class: 'r-line muted small' }, `${ownedCards(p).length} cards · hand ${p.hand.length} · draw ${p.deck.length} · discard ${p.discard.length}`),

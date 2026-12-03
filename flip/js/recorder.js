@@ -14,7 +14,7 @@ export function startRecord(state) {
   state.rec = {
     v: RECORD_VERSION, game: 'Dueling Dukes: Flip', started: new Date().toISOString(),
     seed: state.seed, target: state.target, handSize: state.handSize,
-    players: state.players.map((p) => ({ name: p.name, bot: p.bot })),
+    players: state.players.map((p) => ({ name: p.name, bot: p.bot, style: p.style || null })),
     // the rules in force, so a record still makes sense after the cards change
     rules: CARDS.map((d) => ({ id: d.id, cost: d.cost, needs: d.needs || null, sides: d.sides.map((s) => ({ name: s.name, fx: s.fx })) })),
     moves: [],

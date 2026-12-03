@@ -153,3 +153,36 @@ natural place to add ways to slow a leader or catch up.
 
 The computer dukes now expect a game of about 9 rounds (it was 14); with the longer estimate they kept building while
 their opponent was already scoring.
+
+## Bug fix, 3 December: computer dukes gave up when behind
+
+Records of three games a person won 16–0, 21–1 and 15–2 showed the computer duke playing nothing from round 3 or 4
+onwards. When it valued "end my turn" it measured the Favor of whoever moved next, its opponent, so once it was
+behind, ending the turn looked like a gain and beat every real play. Fixed in `bot.js` (`turnValue`).
+
+**Every computer-against-computer result above was affected**: a duke that fell behind stopped playing, which made
+games look like one-turn races (the "trigger always wins" and first-seat findings) with huge margins. Corrected, with
+the rules of 3 December and two computer dukes:
+
+| | Rounds | Plays / buys per turn | Turns scoring Favor | Winning margin | Favor from |
+|---|---|---|---|---|---|
+| 2 players | 8.3 (7–11) | 10.5 / 2.3 | 48% | 8.6 | Cathedral 67%, Artisan 19%, Knights 7%, City 6% |
+| 3 players | 7.9 (7–10) | 10.0 / 2.2 | 49% | 6.3 | Cathedral 69%, Artisan 20%, Knights 7%, City 4% |
+| 4 players | 8.0 (7–9) | 9.1 / 2.0 | 52% | 4.5 | Cathedral 67%, Artisan 21%, Knights 11%, City 2% |
+
+Seats are now fair: 48% / 52% over 100 two-player games, and the trailing duke sometimes wins on the final turn.
+Cathedral still dominates; making it also cost 1 Luxuries and 1 Stone gives 9.3 rounds, 13.8 plays a turn and Favor
+from Cathedral 31%, Artisan 28%, Knights 22%, City 19%. Discard 3 for +1 Favor gives 11.3 rounds and Artisan 33%,
+Cathedral 29%, Knights 25%, City 14%.
+
+## How the person in `records/` played
+
+`node flip/test/analyze.mjs flip/records/*.json`: about 8 plays and 1 buy a turn; bought victory cards early (rounds
+1–3: 8 Church/Cathedral, 6 Town/City, 3 Soldiers/Knights, almost nothing else) and then hardly bought at all; kept a
+deck of about 19 cards; played City 80% of the time and Church (to draw) 89%; most Favor came from Cities (12, 18 and
+6 in the three games). Those games were against the broken computer, so they show a style, not its strength.
+
+The **City builder** computer style (`STYLES.citybuilder` in `bot.js`, chosen per seat on the title screen) copies the
+buying pattern and leans towards Worker, Church and City. Against the standard computer it wins 38% (60 games) and
+takes 20% of its Favor from Cities, against 6% for the standard bot. A hard cap of 19 cards made it weaker (20%):
+the bot runs short of resources without new cards. `node flip/test/styles.mjs citybuilder standard 60` reruns it.

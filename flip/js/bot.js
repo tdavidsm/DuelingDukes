@@ -48,8 +48,27 @@ function worth(state, pl, id, bias) {
   const n = ownedCards(pl).length;
   const avg = deckAvg(pl);
   const showings = Math.max(0, T - 1) * 5 / (n + 1);
-  return Math.max(0.02, perShow(id, avg) - avg * 0.85) * showings * ((bias && bias[id]) || 1);
+  let w = Math.max(0.02, perShow(id, avg) - avg * 0.85) * showings * ((bias && bias[id]) || 1);
+  if (bias && bias.deckCap && n >= bias.deckCap) w *= 0.02; // a lean deck: buy little once it is big enough
+  return w;
 }
+
+// Computer styles. A style biases what the bot buys (card id -> multiplier), may cap its deck
+// size, and may favour sides when it plays out a turn (side name -> bonus).
+export const STYLES = {
+  standard: { label: 'Computer', bias: null },
+  // learned from three games a person won 16-0, 21-1 and 15-2 (flip/records, 3 December 2026):
+  // buy Churches, Towns and Soldiers early, stop at about 19 cards, score mostly with Cities,
+  // and use Church to draw rather than Cathedral
+  citybuilder: {
+    label: 'Computer: City builder',
+    bias: {
+      church_cathedral: 1.8, towns_cities: 3, soldiers_knights: 1.3,
+      gold_food: 0.7, stone_ore: 0.5, rm_lux: 0.5, acolyte_scholar: 0.5, worker_artisan: 0.6, noble_merchant: 0.5,
+      deckCap: 19, side: { City: 1.5, Worker: 0.6, Church: 0.4, Acolyte: 0.2, Cathedral: -0.6 },
+    },
+  },
+};
 
 // The resources most wanted for the best card not yet affordable.
 function wantedRes(state, pl, n, bias) {
@@ -59,6 +78,13 @@ function wantedRes(state, pl, n, bias) {
   for (const id of ids) {
     const cost = CARD[id].cost;
     for (const [r, k] of Object.entries(cost)) counts[r] += Math.max(0, k - pl.pool[r]) * worth(state, pl, id, bias);
+  }
+  // the costs of favoured sides on cards in hand (a City needs Gold and Food)
+  if (bias && bias.side) {
+    for (const c of pl.hand) CARD[c.id].sides.forEach((side) => {
+      const bonus = bias.side[side.name] || 0;
+      if (bonus > 0 && side.fx.pay) for (const [r, k] of Object.entries(side.fx.pay)) counts[r] += Math.max(0, k - pl.pool[r]) * bonus * 3;
+    });
   }
   const order = RES.slice().sort((a, b) => counts[b] - counts[a]);
   return Array.from({ length: n }, (_, i) => order[i % Math.max(1, Math.min(order.length, n))]);
@@ -119,6 +145,7 @@ function quickPick(state, cands, bias, rnd) {
       const fx = CARD[pl.hand.find((c) => c.u === a.u).id].sides[a.side].fx;
       v = 0.4 + (fx.favor || 0) * 1.2 + (fx.draw || 0) * 0.5 + (fx.discardFor ? fx.discardFor.favor : 0)
         + (fx.gain ? 0.3 : 0) + (fx.any ? 0.3 : 0) + (fx.unlock ? 0.3 : 0) + (fx.gainResource ? 0.5 : 0) - (fx.pay ? 0.2 : 0);
+      if (bias && bias.side) v += bias.side[CARD[pl.hand.find((c) => c.u === a.u).id].sides[a.side].name] || 0;
     }
     v += rnd() * 0.6;
     if (v > bv) { bv = v; best = a; }
@@ -126,10 +153,14 @@ function quickPick(state, cands, bias, rnd) {
   return best;
 }
 
+// Always the deciding duke's own gains, even if the simulated turn has passed to a rival.
 function turnValue(before, after, bias) {
-  const pb = current(before); const pa = current(after);
+  const me = before.turn;
+  const pb = before.players[me]; const pa = after.players[me];
   let v = pa.favor - pb.favor;
   for (const id of pa.bought.slice(pb.bought.length)) v += worth(before, pb, id, bias);
+  // a style's favourite sides count a little in themselves
+  if (bias && bias.side) for (const c of pa.play.slice(pb.play.length)) v += 0.5 * (bias.side[CARD[c.id].sides[c.side].name] || 0);
   return v;
 }
 
