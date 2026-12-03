@@ -4,6 +4,9 @@
   it fell behind. They show how a person plays, not how strong that play is.
 - Records with `"botVersion": "fixed-2026-12-03"` (or later) are against the fixed computer; put them in `fixed-computer/`. (The first two there, from 17:42 and 17:47, predate the stamp
   but have the `style` field, which shipped with the fix.)
+- Each record carries the rules it was played under. In `fixed-computer/`: up to 18:44, City +3 and Cathedral discard 3;
+  19:04 and 19:11, City +2 and Cathedral discard 3; from 19:25, City +2 and Cathedral discard 2. Everything from 18:30 on
+  is against the City-builder computer.
 
 Records downloaded from Flip (**Records** button in the game, or **Download game record** at the end of a game) can be
 put here so Claude can study how you play:
