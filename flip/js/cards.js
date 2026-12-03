@@ -48,7 +48,7 @@ c('soldiers_knights', 'victory', { food: 1, ore: 1 }, [
   { name: 'Knights', icon: 'knights', fx: { pay: { ore: 1 }, favor: 1 } }], { needs: 'noble_merchant', needsSide: 'Noble' });
 c('towns_cities', 'victory', { gold: 1, rm: 1 }, [
   { name: 'Town', icon: 'town', fx: { gainResource: true } },
-  { name: 'City', icon: 'city', fx: { pay: { gold: 1, food: 1 }, favor: 3 } }], { needs: 'worker_artisan', needsSide: 'Worker' });
+  { name: 'City', icon: 'city', fx: { pay: { gold: 1, food: 1 }, favor: 2 } }], { needs: 'worker_artisan', needsSide: 'Worker' });
 c('church_cathedral', 'victory', { stone: 1, lux: 1 }, [
   { name: 'Church', icon: 'church', fx: { draw: 3 } },
   { name: 'Cathedral', icon: 'cathedral', fx: { discardFor: { n: 3, favor: 2 } } }], { needs: 'acolyte_scholar', needsSide: 'Acolyte' });

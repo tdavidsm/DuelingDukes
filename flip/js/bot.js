@@ -41,8 +41,9 @@ function perShow(id, avg) {
     }
   }
 }
-// A City scores 3, but the bot's greedy turn plans rarely save the Gold and Food for it,
-// so it values the card as if it scored 2 (beat the 3-December bot 63% of 80 games; at 3, 32%).
+// What the bot counts a City as worth. When City scored 3 the bot did best valuing it at 2 (its
+// greedy turn plans rarely save Gold and Food for it); with City at 2, valuing it at 2 or 1.3 made
+// no difference (48% of 80 games).
 const CITY_FAVOR = 2;
 function deckAvg(pl) {
   const cards = ownedCards(pl);

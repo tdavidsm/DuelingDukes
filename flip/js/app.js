@@ -80,7 +80,7 @@ each one you play lets you buy one such card.</li>
 <tr><td>Worker / Artisan</td><td>Food, Materials</td><td>+1 resource of your choice; lets you buy a Town/City</td><td>−1 Stone: +1 Favor</td></tr>
 <tr><td>Noble / Merchant</td><td>Ore, Luxuries</td><td>+2 Luxuries; lets you buy Soldiers/Knights</td><td>Give up any 2 of your resources: +2 resources of your choice</td></tr>
 <tr><td>Soldiers / Knights</td><td>Food, Ore + a Noble</td><td>+2 Gold</td><td>−1 Ore: +1 Favor</td></tr>
-<tr><td>Town / City</td><td>Gold, Materials + a Worker</td><td>Take a Resource card from the supply into your hand</td><td>−1 Gold, −1 Food: +3 Favor</td></tr>
+<tr><td>Town / City</td><td>Gold, Materials + a Worker</td><td>Take a Resource card from the supply into your hand</td><td>−1 Gold, −1 Food: +2 Favor</td></tr>
 <tr><td>Church / Cathedral</td><td>Stone, Luxuries + an Acolyte</td><td>Draw 3</td><td>Discard 3 other cards: +2 Favor</td></tr>
 </table>
 <h3>The end</h3>
