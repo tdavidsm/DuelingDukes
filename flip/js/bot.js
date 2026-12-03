@@ -30,13 +30,13 @@ function deckAvg(pl) {
   return t / Math.max(1, cards.length);
 }
 
-// Turns the bot expects to have left, assuming a game of about 14 rounds until
+// Turns the bot expects to have left, assuming a game of about 9 rounds until
 // the Favor race shows otherwise.
 export function turnsLeft(state) {
   if (state.finalRound) return 0;
   const lead = Math.max(...state.players.map((p) => p.favor));
   const elapsed = state.round - 1 + state.turn / state.players.length;
-  const prior = state.target / 14;
+  const prior = state.target / 9; // games under the current rules last about 9 rounds
   const rate = (lead + prior * 4) / (elapsed + 4);
   return Math.max(0, (state.target - lead) / rate);
 }

@@ -110,3 +110,41 @@ The recommendation is the bold row, **K with hands of 6, played to 15 Favor**:
 With it, games last 14.2 rounds with 2 players (8–22), 12.2 with 3 (8–20) and 13.8 with 4 (8–18), and all four Favor
 sources carry a real share. Cheapening the conversions alone was not enough while the Cathedral stayed free; making the
 Cathedral cost resources alone just slowed the game; the two together balance, and the larger hand restores the pace.
+
+## Balance tests on the rules of 3 December
+
+`flip/test/report.mjs` measures pace and decisions (cards played and bought per turn, how often a played card had two
+usable sides, options per decision, how often a turn scores) and where Favor comes from; `flip/test/seats.mjs` measures
+who wins from each seat. Two computer dukes unless stated, target 15, 30–120 games per row.
+
+**The new rules make the game quick and busy**: 8.6 rounds (7–11), about 8 cards played and 2 bought per turn, and 69% of
+plays have two usable sides. But:
+
+- **Cathedral still makes 66% of all Favor** (Artisan 17%, City 8%, Knights 8%).
+- **Games are races won by one big turn.** Winners finish around 15 to 20 while the loser is often near 0. The duke who
+  reaches the target first won every one of 60 games, because no one turn makes more than about 10 Favor.
+- **So the first seat wins about 63–65%**: it reaches any given turn first.
+
+| Cathedral variant (rules of 3 December otherwise) | Rounds | Favor from |
+|---|---|---|
+| As now: discard 3 for +2 | 8.6 | Cathedral 66%, Artisan 17%, City 8%, Knights 8% |
+| also costs 1 Luxuries | 9.2 | Cathedral 60% |
+| discard 2 and 1 Luxuries for +2 | 9.1 | Cathedral 68% |
+| discard 3 for +1 | 11.3 | Artisan 37%, Cathedral 26%, Knights 24%, City 14% |
+| **also costs 1 Luxuries and 1 Stone** | **10.0** | **Cathedral 28%, Artisan 28%, City 23%, Knights 20%** |
+
+| Seat compensation (with the Cathedral costing Luxuries and Stone) | 2 players | 4 players |
+|---|---|---|
+| None | 65% / 35% | 25 / 34 / 18 / 20% (wins by seat; even = 25%) |
+| Later seats start with 1, 2, 3 Favor | 42% / 58% | 24 / 26 / 9 / 41% |
+| Later seats start with 0, 1, 1, 2 Favor | 38% / 62% | 16 / 30 / 14 / 39% |
+| Later seats get 1 Gold on their first turn | 65% / 35% | |
+| **The first player starts with 4 cards** | **58% / 43%** | **19 / 28 / 29 / 24%** |
+
+**Recommended next step**: the Cathedral also costs 1 Luxuries and 1 Stone, and the first player's opening hand is
+4 cards. That gives about 10 rounds with 2 players and 9–10 with 3 or 4, roughly 10 cards played a turn, two usable sides
+on 64% of plays, and all four ways of scoring in use. Big final turns still decide games; the optional cards are the
+natural place to add ways to slow a leader or catch up.
+
+The computer dukes now expect a game of about 9 rounds (it was 14); with the longer estimate they kept building while
+their opponent was already scoring.
