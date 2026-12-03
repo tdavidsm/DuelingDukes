@@ -1,0 +1,165 @@
+// Computer dukes for Dueling Dukes: Flip.
+//
+// Each decision tries every sensible next action and plays out the rest of the
+// turn several times with a quick greedy policy, the draw pile reshuffled each
+// time (the bot never peeks at its order). A finished turn is worth the Favor it
+// made plus the long-term worth of the cards it bought.
+
+import { CARD, RES, RESOURCE_CARDS, CARDS } from './cards.js';
+import { current, apply, clone, canBuy, canPay, sideWorks, ownedCards, shuffle } from './engine.js';
+
+// What a card is worth each time it shows up, in Favor (a resource is worth
+// about half a Favor; drawing a card is worth an average card of your deck).
+const RES_FAVOR = 0.45;
+function perShow(id, avg) {
+  switch (id) {
+    case 'gold_food': case 'stone_ore': case 'rm_lux': return RES_FAVOR;
+    case 'acolyte_scholar': return Math.max(avg + 0.15, 2 * avg - RES_FAVOR);
+    case 'worker_artisan': return RES_FAVOR * 1.15 + 0.15;
+    case 'noble_merchant': return 2 * RES_FAVOR * 0.8 + 0.1;
+    case 'soldiers_knights': return 2 * RES_FAVOR;
+    case 'towns_cities': return Math.max(RES_FAVOR * 1.2, 2 - 4 * RES_FAVOR);
+    case 'church_cathedral': return Math.max(3 * avg, 2 - 3 * avg);
+    default: return avg;
+  }
+}
+function deckAvg(pl) {
+  const cards = ownedCards(pl);
+  let t = 0;
+  for (const c of cards) t += perShow(c.id, 0.45);
+  return t / Math.max(1, cards.length);
+}
+
+// Turns the bot expects to have left, assuming a game of about 14 rounds until
+// the Favor race shows otherwise.
+export function turnsLeft(state) {
+  if (state.finalRound) return 0;
+  const lead = Math.max(...state.players.map((p) => p.favor));
+  const elapsed = state.round - 1 + state.turn / state.players.length;
+  const prior = state.target / 14;
+  const rate = (lead + prior * 4) / (elapsed + 4);
+  return Math.max(0, (state.target - lead) / rate);
+}
+
+// Long-term worth of one more copy: how much better it is than an average card
+// of the deck, times how often it will still turn up.
+function worth(state, pl, id, bias) {
+  const T = turnsLeft(state);
+  const n = ownedCards(pl).length;
+  const avg = deckAvg(pl);
+  const showings = Math.max(0, T - 1) * 5 / (n + 1);
+  return Math.max(0.02, perShow(id, avg) - avg * 0.85) * showings * ((bias && bias[id]) || 1);
+}
+
+// The resources most wanted for the best card not yet affordable.
+function wantedRes(state, pl, n, bias) {
+  const counts = Object.fromEntries(RES.map((r) => [r, 0]));
+  const ids = CARDS.map((d) => d.id).filter((id) => state.supply[id] > 0)
+    .sort((a, b) => worth(state, pl, b, bias) - worth(state, pl, a, bias));
+  for (const id of ids) {
+    const cost = CARD[id].cost;
+    for (const [r, k] of Object.entries(cost)) counts[r] += Math.max(0, k - pl.pool[r]) * worth(state, pl, id, bias);
+  }
+  const order = RES.slice().sort((a, b) => counts[b] - counts[a]);
+  return Array.from({ length: n }, (_, i) => order[i % Math.max(1, Math.min(order.length, n))]);
+}
+
+// Cards in hand least worth keeping (for discards).
+function cheapest(pl, k, except) {
+  const val = (c) => (CARD[c.id].group === 'resource' ? 0 : CARD[c.id].group === 'people' ? 1 : 2) + (sideWorks(pl, c.id, 0) || sideWorks(pl, c.id, 1) ? 0.5 : 0);
+  return pl.hand.filter((c) => c.u !== except).sort((a, b) => val(a) - val(b)).slice(0, k).map((c) => c.u);
+}
+
+export function candidates(state, bias) {
+  const pl = current(state);
+  const out = [];
+  const seen = new Set();
+  for (const c of pl.hand) {
+    if (seen.has(c.id)) continue; // identical cards are interchangeable
+    seen.add(c.id);
+    CARD[c.id].sides.forEach((side, s) => {
+      if (!sideWorks(pl, c.id, s)) return;
+      const fx = side.fx;
+      const a = { type: 'play', u: c.u, side: s };
+      if (fx.any) {
+        const w = wantedRes(state, pl, fx.any, bias);
+        out.push({ ...a, res: w });
+        if (fx.any > 1) out.push({ ...a, res: [w[0], w[0]] });
+      } else if (fx.gainResource) {
+        for (const r of RESOURCE_CARDS) if (state.supply[r] > 0) out.push({ ...a, pick: r });
+      } else if (fx.discardFor) {
+        out.push({ ...a, discard: cheapest(pl, fx.discardFor.n, c.u) });
+      } else out.push(a);
+    });
+  }
+  for (const d of CARDS) if (canBuy(state, pl, d.id)) out.push({ type: 'buy', id: d.id });
+  out.push({ type: 'endTurn' });
+  return out;
+}
+
+// Quick greedy policy for rollouts.
+function quickPick(state, cands, bias, rnd) {
+  const pl = current(state);
+  let best = null; let bv = -Infinity;
+  for (const a of cands) {
+    let v;
+    if (a.type === 'endTurn') v = 0;
+    else if (a.type === 'buy') v = worth(state, pl, a.id, bias) * 0.9;
+    else {
+      const fx = CARD[pl.hand.find((c) => c.u === a.u).id].sides[a.side].fx;
+      v = 0.4 + (fx.favor || 0) * 1.2 + (fx.draw || 0) * 0.5 + (fx.discardFor ? fx.discardFor.favor : 0)
+        + (fx.gain ? 0.3 : 0) + (fx.any ? 0.3 : 0) + (fx.unlock ? 0.3 : 0) + (fx.gainResource ? 0.5 : 0) - (fx.pay ? 0.2 : 0);
+    }
+    v += rnd() * 0.6;
+    if (v > bv) { bv = v; best = a; }
+  }
+  return best;
+}
+
+function turnValue(before, after, bias) {
+  const pb = current(before); const pa = current(after);
+  let v = pa.favor - pb.favor;
+  for (const id of pa.bought.slice(pb.bought.length)) v += worth(before, pb, id, bias);
+  return v;
+}
+
+function makeRnd(seed) {
+  let s = seed | 0;
+  return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+export function botAction(state, { rollouts = 8, bias = null } = {}) {
+  const pl = current(state);
+  const cands = candidates(state, bias);
+  if (cands.length === 1) return cands[0];
+  const rnd = makeRnd(state.rng ^ (pl.turns * 7919) ^ pl.hand.length);
+  let best = cands[cands.length - 1]; let bv = -Infinity;
+  for (const a of cands) {
+    let total = 0;
+    const n = a.type === 'endTurn' ? 1 : rollouts;
+    for (let k = 0; k < n; k++) {
+      const s = clone(state);
+      s.rng = (rnd() * 2 ** 31) | 0;
+      const me = current(s);
+      shuffle(s, me.deck); // the bot does not know its draw order
+      apply(s, a);
+      for (let step = 0; step < 25 && a.type !== 'endTurn'; step++) {
+        const c2 = candidates(s, bias);
+        const b = quickPick(s, c2, bias, rnd);
+        if (b.type === 'endTurn') break;
+        apply(s, b);
+      }
+      total += turnValue(state, s, bias);
+    }
+    const v = total / n;
+    if (v > bv + 1e-9) { bv = v; best = a; }
+  }
+  return best;
+}
+
+export function botTurn(state, opts) {
+  const who = state.turn;
+  for (let i = 0; i < 80 && !state.ended && state.turn === who; i++) apply(state, botAction(state, opts));
+}
+
+export { canPay };

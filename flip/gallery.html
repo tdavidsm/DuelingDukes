@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Card gallery · Dueling Dukes: Flip</title>
+<link rel="stylesheet" href="../dominion/css/style.css"><link rel="stylesheet" href="css/flip.css">
+<style>body{padding:20px} .g{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:20px} h2{color:#f3d68a;margin:10px 0}</style></head>
+<body><div id="out"></div>
+<script type="module">
+import { CARDS } from './js/cards.js';
+import { flipFace } from './js/faces.js';
+const size = new URLSearchParams(location.search).get('size') || 'lg';
+const out = document.getElementById('out');
+for (const [title, g] of [['Resources', 'resource'], ['People', 'people'], ['Victory', 'victory']]) {
+  const h = document.createElement('h2'); h.textContent = title; out.append(h);
+  const box = document.createElement('div'); box.className = 'g'; out.append(box);
+  for (const c of CARDS.filter((x) => x.group === g)) box.append(flipFace(c.id, { size }));
+}
+</script></body></html>

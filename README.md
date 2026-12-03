@@ -179,6 +179,11 @@ vendor/               three.js and PeerJS (MIT), and the Cinzel and EB Garamond 
 test/                 rule checks and bot-against-bot simulations
 ```
 
+### Flip (card game variant)
+
+A second card variant where every card has two sides and you choose one as you play it, in `flip/`
+(play at `…/DuelingDukes/flip/`). See [`flip/README.md`](flip/README.md).
+
 ### Court & Coffers (card game variant)
 
 A deck-building variant in the style of *Dominion*, using the same art and names, is in `dominion/`

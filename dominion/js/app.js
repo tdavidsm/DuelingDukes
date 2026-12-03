@@ -112,7 +112,7 @@ function showHome() {
         saved ? h('button', { class: 'btn big', onclick: () => resume(saved) }, `Resume your game (round ${saved.state.round})`) : null,
         h('button', { class: 'btn quiet', onclick: showRules }, 'Read the rules')),
       h('p', { class: 'fine' }, 'Two to four dukes on one device. With more than one person, hands are hidden behind a hand-over screen. ',
-        h('a', { href: '../' }, 'Play the original board game'), '.'))));
+        h('a', { href: '../' }, 'Play the original board game'), ' or ', h('a', { href: '../flip/' }, 'try Flip'), '.'))));
 }
 function localName() { try { return localStorage.getItem('duelingdukes.name') || ''; } catch { return ''; } }
 function crestSvg() {

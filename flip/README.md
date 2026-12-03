@@ -1,0 +1,69 @@
+# Dueling Dukes: Flip
+
+A second card variant. Every card has two sides, cut by a 45-degree line: when you play a card you
+choose which side is up, and it stays that way. There are no phases: play and buy in any order. Favor
+is scored by what you play, and the first duke to the target ends the game.
+
+Play it at `…/DuelingDukes/flip/`. Two to four dukes on one device (solo against computer dukes, or
+pass-and-play). Every card is at `flip/gallery.html`. The full rules are in the game.
+
+## The cards
+
+| Card | Cost | One side | Other side |
+|---|---|---|---|
+| Gold / Food | Gold, Food | +1 Gold | +1 Food |
+| Stone / Ore | Stone, Food | +1 Stone | +1 Ore |
+| Raw Materials / Luxuries | Raw Materials, Luxuries | +1 Raw Materials | +1 Luxuries |
+| Acolyte / Scholar | Gold, Stone | Draw 1; lets you buy a Church/Cathedral | −1 Gold: draw 2 |
+| Worker / Artisan | Food, Raw Materials | +1 resource of your choice; lets you buy a Town/City | −2 Stone: +1 Favor |
+| Noble / Merchant | Ore, Luxuries | +2 Luxuries; lets you buy Soldiers/Knights | −2 Gold: +2 resources of your choice |
+| Soldiers / Knights | Food, Ore + a Noble | +2 Gold | −2 Ore: +1 Favor |
+| Town / City | Gold, Raw Materials + a Worker | Take a Resource card into your hand | −2 Gold, −2 Food: +2 Favor |
+| Church / Cathedral | Stone, Luxuries + an Acolyte | Draw 3 | Discard 3: +2 Favor |
+
+Start: two of each of the six cards above the line (12). Hands of 5.
+
+## Choices made where the brief left room
+
+- **Church/Cathedral needs an Acolyte played**, by analogy with the other two lines (the Acolyte's
+  "chance to gain a Church/Cathedral").
+- **"Lets you buy" works once per card played**: two Nobles played let you buy two Soldiers/Knights.
+  The Noble is not used up.
+- **A side you cannot pay for does nothing**; the game greys it out in your hand. Cathedral needs three
+  other cards in hand to discard.
+- **Town** takes a Resource card of your choice from the supply straight into your hand, ready to play.
+- **Buys are unlimited** (the resources are the limit); unspent resources are lost at the end of your turn.
+- **Hand size 5**; **supply** 20 of each Resource, 14 of each People card, 12 of each Victory card
+  (half as many again with 3–4 players). Piles running out does not end the game.
+- **End**: when a duke ends a turn at or above the target, the round is finished; most Favor wins; ties
+  are shared. **Target 15** by default (15, 20, 25 or 30 on the title screen).
+- **Stone/Ore costs Stone and Food**, exactly as written in the brief. (Ore would be the obvious alternative.)
+
+## First simulation results
+
+`node flip/test/sim.mjs [games] [players] [target]` plays computer dukes against each other; each
+decision tries every option and plays out the rest of the turn several times with the draw pile
+reshuffled (the bot never sees its draw order).
+
+| Players | Target 15 | Target 20 |
+|---|---|---|
+| 2 | 14.2 rounds (9–17) | 18.0 (11–23) |
+| 3 | 12.8 (10–16) | 16.5 (10–22) |
+| 4 | 13.5 (10–17) | 17.1 (11–21) |
+
+**The Cathedral dominates.** In bot games almost all Favor comes from Cathedrals: discarding 3 cards
+costs no resources, and a Church (draw 3) right before it supplies the cards. Knights, Cities and
+Artisans each need two of one particular resource in the same hand, which is rare, so they are
+almost never played. `node flip/test/strategies.mjs` pits a bot that commits to one line against a
+plain bot:
+
+| Committed to | Wins (of 30, 2 players) |
+|---|---|
+| Knights | 17% |
+| Cities | 23% |
+| Artisans | 27% |
+| Cathedrals | 40% (over-committing still loses a little) |
+
+Two fixes tried (`VARIANT=… node flip/test/strategies.mjs`): Cathedral at +1 Favor makes games
+drag past 40 rounds; Knights +2, Artisan +2, City +3 lifts Cities to 42% but Knights stay at 17%,
+because Ore is hard to gather (Stone/Ore cards cost Food, and Ore competes with Stone).

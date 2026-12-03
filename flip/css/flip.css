@@ -1,0 +1,91 @@
+/* Dueling Dukes: Flip. Builds on the Court & Coffers stylesheet (loaded first). */
+
+/* ------------------------------------------------------------------ flip cards */
+/* The cut runs at 45 degrees through the centre: on a 2:3 card it meets the right
+   edge 1/6 of the way down and the left edge 1/6 of the way up. */
+.card.fcard { padding: 0; overflow: hidden; background: #1a0f07; display: block; gap: 0;
+  box-shadow: inset 0 0 0 .16em rgba(0,0,0,.35), 0 .2em .6em rgba(0,0,0,.55); }
+.card.fcard::after { content: ''; position: absolute; inset: .28em; border-radius: .5em; border: .14em solid #d9b25a; pointer-events: none; z-index: 4; }
+.fcard .sp-face { position: absolute; inset: 0; transition: transform .45s cubic-bezier(.4, .1, .2, 1); }
+.fcard.flipped .sp-face { transform: rotate(180deg); }
+.fh { position: absolute; inset: 0; }
+.fh-a { clip-path: polygon(0 0, 100% 0, 100% 16.667%, 0 83.333%); }
+.fh-b { clip-path: polygon(100% 16.667%, 100% 100%, 0 100%, 0 83.333%); }
+.fh::before { content: ''; position: absolute; inset: 0; opacity: .14; background: repeating-linear-gradient(45deg, rgba(0,0,0,.6) 0 1px, transparent 1px 6px); }
+/* each half is laid out as the top half; the lower one is turned round */
+.fh-in { position: absolute; inset: 0; }
+.fh-b .fh-in { transform: rotate(180deg); }
+.fh-name { position: absolute; left: .62em; right: .7em; top: .5em; font-family: var(--display); font-weight: 700; font-size: 1.12em; line-height: 1;
+  color: #fff8e6; text-shadow: 0 .07em 0 #000, 0 0 .35em rgba(0,0,0,.75); white-space: nowrap; }
+.fh-name.long { font-size: .95em; }
+.fh-fx { position: absolute; left: .6em; right: 1.2em; top: 1.85em; font-weight: 700; font-size: .98em; line-height: 1.15; color: #fff8e6;
+  text-shadow: 0 .06em 0 #000, 0 0 .3em rgba(0,0,0,.9); }
+.fh-fx .seg { white-space: nowrap; display: inline-block; }
+.fh-fx .ico { width: 1.35em; height: 1.35em; filter: drop-shadow(0 0 .1em rgba(0,0,0,.8)); }
+.fh-unlock { position: absolute; left: .7em; top: 4.1em; font-size: .8em; font-style: italic; color: #fff8e6; text-shadow: 0 .06em 0 #000, 0 0 .3em #000;
+  display: flex; align-items: center; gap: .2em; }
+.fh-unlock .ico { width: 1.6em; height: 1.6em; }
+.fh-icon { position: absolute; left: .25em; top: 3.5em; width: 4.3em; height: 4.3em; filter: drop-shadow(0 .18em .25em rgba(0,0,0,.55)); }
+.fh-icon .ico { width: 100%; height: 100%; display: block; }
+/* a side with an unlock line moves its icon down to make room */
+.fh-in.has-unlock .fh-icon { top: 5.4em; width: 3.7em; height: 3.7em; }
+.fcard .sp-line { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.fcard .sp-line svg { width: 100%; height: 100%; display: block; }
+.fcard .sp-line line { stroke: #f3d68a; stroke-width: 3px; vector-effect: non-scaling-stroke; }
+/* the cost, in a banner along the cut */
+.f-banner { position: absolute; left: 50%; top: 50%; z-index: 3; transform: translate(-50%, -50%) rotate(-45deg); pointer-events: none;
+  display: flex; align-items: center; justify-content: center; gap: .3em; padding: .12em .7em; min-width: 7em; border-radius: .35em;
+  background: linear-gradient(#3a2a1b, #21160e); border: .1em solid #e8c66a; box-shadow: 0 .1em .35em rgba(0,0,0,.6); color: #fbf0d0; font-weight: 700; font-size: 1.05em; white-space: nowrap; }
+.f-banner .ico { width: 1.35em; height: 1.35em; }
+.f-needs { display: inline-flex; align-items: center; gap: .1em; font-size: .78em; padding: 0 .3em; border-radius: .3em; background: rgba(162,59,46,.85); border: .06em solid #ffb3a1; }
+.f-needs .ico { width: 1.3em; height: 1.3em; }
+
+/* half colours */
+.side-gold { background: radial-gradient(circle at 30% 25%, #fff1b3, #e9b93a 45%, #8a6410 100%); }
+.side-food { background: radial-gradient(circle at 70% 75%, #c9eba0, #5e9e43 45%, #22501f 100%); }
+.side-stone { background: radial-gradient(circle at 30% 25%, #f3eee2, #b9b09c 45%, #5f594c 100%); }
+.side-ore { background: radial-gradient(circle at 70% 75%, #a3aab4, #4d545e 45%, #1e2126 100%); }
+.side-rawmaterials { background: radial-gradient(circle at 30% 25%, #e8c08e, #8f5c2d 45%, #462810 100%); }
+.side-luxuries { background: radial-gradient(circle at 70% 75%, #e9cff6, #8e4fb8 45%, #3b1666 100%); }
+.side-acolyte { background: radial-gradient(circle at 30% 25%, #e7cfa8, #8a6a45 45%, #43301c 100%); }
+.side-scholar { background: radial-gradient(circle at 70% 75%, #9fe0de, #2f9196 45%, #0d3336 100%); }
+.side-worker { background: radial-gradient(circle at 30% 25%, #f7da8f, #cf9a34 45%, #563a0b 100%); }
+.side-artisan { background: radial-gradient(circle at 70% 75%, #f6b6d4, #c45a8e 45%, #4d1532 100%); }
+.side-noble { background: radial-gradient(circle at 30% 25%, #d6b8f2, #7f4fc0 45%, #2c1550 100%); }
+.side-merchant { background: radial-gradient(circle at 70% 75%, #b8e0c0, #3c8a6a 45%, #123a2a 100%); }
+.side-soldiers { background: radial-gradient(circle at 30% 25%, #f5a58f, #b5402f 45%, #4e0d0a 100%); }
+.side-knights { background: radial-gradient(circle at 70% 75%, #b9c9e6, #4a6596 45%, #17253f 100%); }
+.side-town { background: radial-gradient(circle at 30% 25%, #d8ecb0, #6f9a4a 45%, #24401a 100%); }
+.side-city { background: radial-gradient(circle at 70% 75%, #d9d3c4, #7a7466 45%, #2f2b24 100%); }
+.side-church { background: radial-gradient(circle at 30% 25%, #fff6dc, #d9c08a 45%, #6b5a35 100%); }
+.side-cathedral { background: radial-gradient(circle at 70% 75%, #c9b6f0, #5b3f9c 45%, #1d1240 100%); }
+.side-gold .fh-name, .side-gold .fh-fx, .side-stone .fh-name, .side-stone .fh-fx, .side-church .fh-name, .side-church .fh-fx { color: #2b1d10; text-shadow: 0 0 .3em rgba(255,250,235,.9); }
+.side-church .fh-unlock, .side-gold .fh-unlock { color: #2b1d10; text-shadow: none; }
+
+/* playing: each half is a button */
+.fcard .fh[role=button] { cursor: pointer; transition: filter .15s; }
+.fcard .fh[role=button]:hover { filter: brightness(1.12); }
+.fcard .fh.dead { filter: grayscale(.8) brightness(.55); cursor: not-allowed; }
+.card.fcard.can-buy { box-shadow: 0 0 0 .2em #f3d68a, 0 0 1.2em .2em rgba(243,214,138,.75); }
+.card.fcard.choosing { box-shadow: 0 0 0 .22em #8fe0a0, 0 0 1.1em .2em rgba(110,220,140,.7); }
+.card.fcard.pick { box-shadow: 0 0 0 .2em #ffb3a1, 0 0 1.1em .2em rgba(255,140,120,.7); }
+.card.fcard.pick.chosen { box-shadow: 0 0 0 .3em #ff5a48, 0 0 1.4em .3em rgba(255,90,72,.85); transform: translateY(-6px); }
+.card.fcard.gone { filter: grayscale(.85) brightness(.6); }
+
+/* the table */
+.flip .supply-grid { display: flex; gap: 18px; flex-wrap: wrap; overflow: visible; }
+.flip .supply-grid .row { flex-wrap: wrap; }
+.flip .supply .card.fcard { font-size: 12px; }
+.favor-bar { height: 7px; border-radius: 4px; background: rgba(0,0,0,.45); border: 1px solid rgba(122,90,44,.7); margin-top: 4px; overflow: hidden; }
+.favor-bar > div { height: 100%; background: linear-gradient(90deg, #cf2e2e, #f3d68a); }
+.unlocks { display: flex; gap: 6px; align-items: center; }
+.unlocks .mini-chip { background: rgba(162,59,46,.6); }
+.choice-grid { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.res-btn { width: 64px; height: 64px; padding: 8px; border-radius: 10px; border: 2px solid var(--line); background: #3a2a1b; cursor: pointer; }
+.res-btn .ico { width: 100%; height: 100%; }
+.res-btn:hover { border-color: var(--gold); }
+.picked-row { display: flex; gap: 6px; justify-content: center; min-height: 40px; margin: 10px 0; }
+.picked-row .ico { width: 36px; height: 36px; }
+.target-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+
+.flip ~ .toasts, .toasts { top: auto; bottom: 24px; }
