@@ -67,30 +67,40 @@ export function turnsLeft(state) {
 }
 
 // Long-term worth of one more copy: how much better it is than an average card
-// of the deck, times how often it will still turn up.
+// of the deck, times how often it will still turn up. A card worse than the deck's
+// average makes the deck worse, so its worth is negative and the bot leaves it.
+// Past the style's lean size (deckCap) every further card costs a little more,
+// as people who beat the computer keep their decks at about 18-21 cards.
+// Tuned 3 December 2026 against the previous bot (which always bought): this one won 66-68%.
+const P = { dilute: 1.0, over: 0.35, cap: 20 };
 function worth(state, pl, id, bias) {
   const T = turnsLeft(state);
   const n = ownedCards(pl).length;
   const avg = deckAvg(pl);
   const showings = Math.max(0, T - 1) * 5 / (n + 1);
-  let w = Math.max(0.02, perShow(id, avg) - avg * 0.85) * showings * ((bias && bias[id]) || 1);
-  if (bias && bias.deckCap && n >= bias.deckCap) w *= 0.02; // a lean deck: buy little once it is big enough
+  let w = (perShow(id, avg) - avg * P.dilute) * showings;
+  const mult = (bias && bias[id]) || 1;
+  w = w > 0 ? w * mult : w / mult;
+  const cap = (bias && bias.deckCap) || P.cap;
+  if (n >= cap) w -= P.over * (n - cap + 1);
   return w;
 }
 
 // Computer styles. A style biases what the bot buys (card id -> multiplier), may cap its deck
 // size, and may favour sides when it plays out a turn (side name -> bonus).
 export const STYLES = {
-  standard: { label: 'Computer', bias: null },
+  standard: { label: 'Computer', bias: { deckCap: 20 } },
   // learned from three games a person won 16-0, 21-1 and 15-2 (flip/records, 3 December 2026):
   // buy Churches, Towns and Soldiers early, stop at about 19 cards, score mostly with Cities,
-  // and use Church to draw rather than Cathedral
+  // and use Church to draw rather than Cathedral. Since Cathedral became discard 2, the same
+  // person mixed Cities and Cathedrals by what their early hands offered, so it no longer
+  // avoids Cathedrals (won 51% against the previous standard bot, up from 14%).
   citybuilder: {
     label: 'Computer: City builder',
     bias: {
       church_cathedral: 1.8, towns_cities: 3, soldiers_knights: 1.3,
       gold_food: 0.7, stone_ore: 0.5, rm_lux: 0.5, acolyte_scholar: 0.5, worker_artisan: 0.6, noble_merchant: 0.5,
-      deckCap: 19, side: { City: 1.5, Worker: 0.6, Church: 0.4, Acolyte: 0.2, Cathedral: -0.6 },
+      deckCap: 19, side: { City: 1.5, Worker: 0.6, Church: 0.4, Acolyte: 0.2, Cathedral: 0 },
     },
   },
 };
@@ -102,7 +112,7 @@ function wantedRes(state, pl, n, bias) {
     .sort((a, b) => worth(state, pl, b, bias) - worth(state, pl, a, bias));
   for (const id of ids) {
     const cost = CARD[id].cost;
-    for (const [r, k] of Object.entries(cost)) counts[r] += Math.max(0, k - pl.pool[r]) * worth(state, pl, id, bias);
+    for (const [r, k] of Object.entries(cost)) counts[r] += Math.max(0, k - pl.pool[r]) * Math.max(0.01, worth(state, pl, id, bias));
   }
   // the costs of favoured sides on cards in hand (a City needs Gold and Food)
   if (bias && bias.side) {

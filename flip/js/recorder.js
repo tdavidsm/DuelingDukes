@@ -9,7 +9,7 @@ import { current, ownedCards } from './engine.js';
 export const RECORD_VERSION = 1;
 // Which computer duke played: records without this field come from before the fix of
 // 3 December 2026, when computer dukes gave up once they fell behind.
-export const BOT_VERSION = 'fixed-2026-12-03';
+export const BOT_VERSION = 'lean-2026-12-03';
 const STORE_KEY = 'dd-flip.records';
 const KEEP = 50;
 

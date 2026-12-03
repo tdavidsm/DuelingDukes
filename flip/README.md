@@ -215,3 +215,25 @@ standard computer (it was 34% with City at +3).
 Cathedral now discards **2** other cards for +2 Favor (was 3), with City at +2. Two computer dukes, target 15: 7.3 rounds
 with 2 players (6–9) and 7.0 with 4 (6–8); about 11 plays and 2 buys a turn; Favor from Cathedral 83%, Artisan 10%,
 City 4%, Knights 2%. The City builder style wins 14% against the standard computer.
+
+## Lean-deck computer (3 December)
+
+Seven more games against the City-builder computer (all won, 15-7 to 19-13) showed the habit the computer lacked: the
+person finished with 18-25 cards and about 10 plays and 1.1 buys a turn, while the computer bought 1.7 cards a turn and
+ended on 24-27. Its "stop at 19 cards" never worked: past the cap a purchase was only made worth less, never less than
+ending the turn without one.
+
+Both styles now value a card as how much better it is than the deck's average card, so a weaker card counts against
+buying it, and each card past the style's lean size (20 for Computer, 19 for City builder) costs a little more. City builder
+no longer avoids Cathedrals, since the person mixed Cities and Cathedrals by what their early hands offered.
+Records from these computers carry `"botVersion": "lean-2026-12-03"`.
+
+| Match (seats alternating) | Games | Result | Decks at the end |
+|---|---|---|---|
+| new Computer vs previous Computer | 120 | new wins 66-68% | 23 vs 30 |
+| new City builder vs previous City builder | 80 | new wins 74-76% | 24 vs 27 |
+| new City builder vs previous Computer | 80 | new wins 51% (was 14%) | 23 vs 31 |
+| new City builder vs new Computer | 100 | City builder wins 31% | |
+
+Computer against computer, 2 players: 6.7 rounds (6-8), 10.3 plays and 1.5 buys a turn, Cathedral 82% of Favor;
+4 players: 6.3 rounds. Seats are fair (48% / 52% over 160 games).
