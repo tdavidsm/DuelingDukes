@@ -18,6 +18,7 @@ const URL = 'http://localhost:8137/flip/print.html?';
   await pdf('sheet=numbers', 'flip-score-cards-letter.pdf', 'Letter');
   await pdf('sheet=base&players=2&paper=a4', 'flip-base-cards-2-dukes-a4.pdf', 'A4');
   await pdf('sheet=numbers&paper=a4', 'flip-score-cards-a4.pdf', 'A4');
+  await pdf('sheet=sample&per=6', 'flip-base-test-sheet-6-up-letter.pdf', 'Letter');
 
   // single-card images at 600 dpi-ish (58 mm wide = 1370 px)
   const img = await b.newPage({ viewport: { width: 1000, height: 1200 }, deviceScaleFactor: 6 });

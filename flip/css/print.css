@@ -46,3 +46,5 @@
 .card.print .side-gold .fh-name, .card.print .side-gold .fh-fx, .card.print .side-stone .fh-name, .card.print .side-stone .fh-fx,
 .card.print .side-church .fh-name, .card.print .side-church .fh-fx { text-shadow: none; }
 .card.print .num-seal { filter: none; }
+/* 6 per page: the label goes right under the cards, well inside the printable area */
+.sheet.roomy .grid .label { position: absolute; top: calc(100% + 9mm); bottom: auto; left: 0; right: 0; }

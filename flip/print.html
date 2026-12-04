@@ -15,9 +15,11 @@
   <select id="sheet">
     <option value="base">Base game cards</option>
     <option value="numbers">Score cards (0 to 9)</option>
+    <option value="sample">One test sheet of base cards</option>
     <option value="backs">Card backs only</option>
   </select>
   <select id="players"><option value="2">for 2 dukes</option><option value="4">for 3 or 4 dukes</option></select>
+  <select id="per"><option value="9">9 per page</option><option value="6">6 per page (wide top and bottom margins)</option></select>
   <select id="paper"><option value="letter">US Letter</option><option value="a4">A4</option></select>
   <label><input type="checkbox" id="withBacks" checked> backs on alternate pages</label>
   <button id="print">Print</button>
@@ -33,7 +35,7 @@ installSprite();
 
 const q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
-for (const k of ['sheet', 'players', 'paper']) if (q.get(k)) $(k).value = q.get(k);
+for (const k of ['sheet', 'players', 'paper', 'per']) if (q.get(k)) $(k).value = q.get(k);
 if (q.get('backs') === '0') $('withBacks').checked = false;
 
 // What a full physical set needs: the supply plus a starting deck for every duke.
@@ -45,30 +47,35 @@ function baseList(nPlayers) {
   return { out, counts };
 }
 
-function cutMarks(grid) {
+function cutMarks(grid, rows) {
   const marks = [];
   const W = 58, H = 87;
   for (let c = 0; c <= 3; c++) for (const top of [true, false]) {
     const m = document.createElement('div'); m.className = 'cut v';
-    Object.assign(m.style, { left: `calc(${c * W}mm - .1mm)`, top: top ? '-8mm' : `calc(${3 * H}mm + 2mm)` }); marks.push(m);
+    Object.assign(m.style, { left: `calc(${c * W}mm - .1mm)`, top: top ? '-8mm' : `calc(${rows * H}mm + 2mm)` }); marks.push(m);
   }
-  for (let r = 0; r <= 3; r++) for (const left of [true, false]) {
+  for (let r = 0; r <= rows; r++) for (const left of [true, false]) {
     const m = document.createElement('div'); m.className = 'cut hz';
     Object.assign(m.style, { top: `calc(${r * H}mm - .1mm)`, left: left ? '-8mm' : `calc(${3 * W}mm + 2mm)` }); marks.push(m);
   }
   grid.append(...marks);
 }
+// 6 per page: two rows centred on the page, leaving about 2 inches top and bottom for printers
+// that cannot print near the edge; the label then sits just under the cards.
+const perPage = () => +$('per').value;
 function sheet(items, label, mirror = false) {
-  const s = document.createElement('div'); s.className = 'sheet' + ($('paper').value === 'a4' ? ' a4' : '');
+  const rows = perPage() / 3;
+  const s = document.createElement('div'); s.className = 'sheet' + ($('paper').value === 'a4' ? ' a4' : '') + (rows < 3 ? ' roomy' : '');
   const g = document.createElement('div'); g.className = 'grid';
-  const slots = Array.from({ length: 9 }, () => { const d = document.createElement('div'); d.className = 'slot'; return d; });
+  g.style.gridTemplateRows = `repeat(${rows}, 87mm)`;
+  const slots = Array.from({ length: rows * 3 }, () => { const d = document.createElement('div'); d.className = 'slot'; return d; });
   items.forEach((el, i) => {
     // a back sits behind its front when the page is turned over on its long edge
     const k = mirror ? Math.floor(i / 3) * 3 + (2 - (i % 3)) : i;
     if (el) slots[k].append(el);
   });
-  g.append(...slots); cutMarks(g); s.append(g);
-  const l = document.createElement('div'); l.className = 'label'; l.textContent = label; s.append(l);
+  g.append(...slots); cutMarks(g, rows); s.append(g);
+  const l = document.createElement('div'); l.className = 'label'; l.textContent = label; (rows < 3 ? g : s).append(l);
   return s;
 }
 
@@ -82,6 +89,10 @@ function render() {
     const { out: ids, counts } = baseList(n);
     fronts = ids.map((id) => () => flipFace(id, { cls: 'print' }));
     summary = `${ids.length} cards: ` + Object.entries(counts).map(([id, k]) => `${k} ${CARD[id].name}`).join(', ');
+  } else if (kind === 'sample') {
+    const ids = ['gold_food', 'acolyte_scholar', 'soldiers_knights', 'stone_ore', 'worker_artisan', 'towns_cities', 'rm_lux', 'noble_merchant', 'church_cathedral'].slice(0, perPage());
+    fronts = ids.map((id) => () => flipFace(id, { cls: 'print' }));
+    summary = 'One test sheet, one each of ' + ids.map((id) => CARD[id].name).join(', ');
   } else if (kind === 'numbers') {
     fronts = NUMBER_PAIRS.map(([a, b]) => () => numberFace(a, b, { cls: 'print' }));
     summary = 'Five score cards: 0/1, 2/3, 4/5, 6/7, 8/9. Print two sets per duke to show any score up to 39 (one card for the tens, one for the units).';
@@ -89,16 +100,18 @@ function render() {
     fronts = Array.from({ length: 9 }, () => () => cardBack('print'));
     summary = 'Nine card backs.';
   }
-  const pages = Math.ceil(fronts.length / 9);
+  if (kind === 'backs') fronts = fronts.slice(0, perPage());
+  const per = perPage();
+  const pages = Math.ceil(fronts.length / per);
   for (let p = 0; p < pages; p++) {
-    const chunk = fronts.slice(p * 9, p * 9 + 9);
-    const name = kind === 'base' ? 'Base cards' : kind === 'numbers' ? 'Score cards' : 'Card backs';
+    const chunk = fronts.slice(p * per, p * per + per);
+    const name = kind === 'base' || kind === 'sample' ? 'Base cards' : kind === 'numbers' ? 'Score cards' : 'Card backs';
     out.append(sheet(chunk.map((f) => f()), `Dueling Dukes: Flip · ${name} · sheet ${p + 1} of ${pages}${kind !== 'backs' && backs ? ' · front' : ''} · cards 58 × 87 mm`));
     if (backs && kind !== 'backs') out.append(sheet(chunk.map(() => cardBack('print')), `sheet ${p + 1} of ${pages} · back (print double-sided, flip on the long edge)`, true));
   }
   $('summary').textContent = `${summary} · ${pages * (backs && kind !== 'backs' ? 2 : 1)} pages`;
 }
-for (const id of ['sheet', 'players', 'paper', 'withBacks']) $(id).addEventListener('change', render);
+for (const id of ['sheet', 'players', 'paper', 'per', 'withBacks']) $(id).addEventListener('change', render);
 $('print').addEventListener('click', () => window.print());
 render();
 </script>
