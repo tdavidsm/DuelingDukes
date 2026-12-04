@@ -6,7 +6,7 @@
 // made plus the long-term worth of the cards it bought.
 
 import { CARD, RES, RESOURCE_CARDS, CARDS } from './cards.js';
-import { current, apply, clone, canBuy, canPay, sideWorks, ownedCards, shuffle } from './engine.js';
+import { current, apply, clone, canBuy, canPay, sideWorks, ownedCards, shuffle, replayTargets, trashable, gainable } from './engine.js';
 
 // What a card is worth each time it shows up, in Favor, worked out from the card's
 // own rules so it stays right when cards change: a resource is worth about half a
@@ -40,7 +40,10 @@ function perShow(id, avg) {
     }
     default: {
       const d = CARD[id];
-      return d ? Math.max(...d.sides.map((side) => sideValue(side.fx, avg))) : avg;
+      if (!d) return avg;
+      // expansion cards carry their own worth per showing (v); a one-shot side counts in worth()
+      if (d.group === 'expansion') return Math.max(0, ...d.sides.filter((side) => !side.once).map((side) => side.v || 0));
+      return Math.max(...d.sides.map((side) => sideValue(side.fx, avg)));
     }
   }
 }
@@ -79,6 +82,13 @@ function worth(state, pl, id, bias) {
   const avg = deckAvg(pl);
   const showings = Math.max(0, T - 1) * 5 / (n + 1);
   let w = (perShow(id, avg) - avg * P.dilute) * showings;
+  const d = CARD[id];
+  if (d && d.group === 'expansion') {
+    // a one-shot side is worth its Favor once (the card then leaves the deck); end-game Favor counts as it is
+    const once = Math.max(0, ...d.sides.filter((side) => side.once).map((side) => side.v));
+    if (once) w = Math.max(w, once * Math.min(1, showings) - 0.2);
+    if (d.endFavor) w += d.endFavor;
+  }
   const mult = (bias && bias[id]) || 1;
   w = w > 0 ? w * mult : w / mult;
   const cap = (bias && bias.deckCap) || P.cap;
@@ -131,36 +141,95 @@ function cheapest(pl, k, except) {
   return pl.hand.filter((c) => c.u !== except).sort((a, b) => val(a) - val(b)).slice(0, k).map((c) => c.u);
 }
 
+// The choices worth trying for one side: a list of partial actions (each is merged into the play action).
+const cross = (opts, more) => opts.flatMap((o) => more.map((m) => ({ ...o, ...m })));
+function sideChoices(state, pl, sd, selfU, bias) {
+  const fx = sd.fx;
+  let opts = [{}];
+  if (fx.payAny) {
+    // pay with what is least wanted, take what is most wanted
+    const want = wantedRes(state, pl, 6, bias);
+    const order = [...new Set(want)];
+    const rest = RES.filter((r) => !order.includes(r));
+    const leastFirst = [...rest, ...order.reverse()];
+    const pool = { ...pl.pool }; const payRes = [];
+    for (const r of leastFirst) while (pool[r] > 0 && payRes.length < fx.payAny) { pool[r]--; payRes.push(r); }
+    if (fx.any) {
+      const gain = wantedRes(state, { ...pl, pool }, fx.any, bias);
+      opts = [{ payRes, res: fx.anySame ? gain.map(() => gain[0]) : gain }];
+    } else opts = [{ payRes }];
+  } else if (fx.any) {
+    const w = wantedRes(state, pl, fx.any, bias);
+    opts = fx.anySame ? [{ res: w.map(() => w[0]) }] : [{ res: w }];
+    if (fx.any > 1 && !fx.anySame) opts.push({ res: w.map(() => w[0]) });
+  }
+  if (fx.gainResource) opts = cross(opts, RESOURCE_CARDS.filter((r) => state.supply[r] > 0).map((r) => ({ pick: r })));
+  if (fx.discardFor) opts = cross(opts, [{ discard: cheapest(pl, fx.discardFor.n, selfU) }]);
+  if (fx.trash) {
+    // remove the cards least worth keeping
+    const avg = deckAvg(pl);
+    const ok = trashable(pl, fx.trash, selfU).sort((a, b) => perShow(a.id, avg) - perShow(b.id, avg));
+    const ks = [...new Set([fx.trash.min || 0, Math.min(1, fx.trash.n), fx.trash.n])].filter((k) => k <= ok.length && k >= (fx.trash.min || 0));
+    opts = cross(opts, ks.map((k) => ({ trash: ok.slice(0, k).map((c) => c.u) })));
+  }
+  if (fx.cycle) {
+    const avg = deckAvg(pl);
+    const low = pl.hand.filter((c) => c.u !== selfU && perShow(c.id, avg) <= avg).map((c) => c.u);
+    const res = pl.hand.filter((c) => c.u !== selfU && CARD[c.id].group === 'resource').map((c) => c.u);
+    opts = cross(opts, [{ cycle: low }, { cycle: res }, { cycle: [] }]);
+  }
+  if (fx.keep) {
+    const keep = [];
+    const pool = { ...pl.pool };
+    for (const r of wantedRes(state, pl, 6, bias)) if (pool[r] > 0 && keep.length < fx.keep) { pool[r]--; keep.push(r); }
+    for (const r of RES) while (pool[r] > 0 && keep.length < fx.keep) { pool[r]--; keep.push(r); }
+    opts = cross(opts, [{ keep }]);
+  }
+  if (fx.fromDiscard) {
+    const avg = deckAvg(pl);
+    const best = pl.discard.slice().sort((a, b) => perShow(b.id, avg) - perShow(a.id, avg));
+    const seen = new Set(); const picks = [];
+    for (const c of best) if (!seen.has(c.id) && picks.length < 2) { seen.add(c.id); picks.push({ from: c.u }); }
+    opts = cross(opts, picks);
+  }
+  if (fx.gainCard) opts = cross(opts, gainable(state, fx.gainCard).map((id) => ({ pick: id })));
+  return opts;
+}
+
 export function candidates(state, bias) {
   const pl = current(state);
+  if (pl.pending) {
+    // after a draw that asks for cards back: give up the least useful ones (or, onto the deck, try the best too)
+    const n = pl.pending.n;
+    const low = cheapest(pl, n);
+    const out = [{ type: 'resolve', uids: low }];
+    if (pl.pending.kind === 'topdeck') {
+      const high = cheapest(pl, pl.hand.length).slice(-n);
+      if (high.join() !== low.join()) out.push({ type: 'resolve', uids: high });
+    }
+    return out;
+  }
   const out = [];
   const seen = new Set();
   for (const c of pl.hand) {
     if (seen.has(c.id)) continue; // identical cards are interchangeable
     seen.add(c.id);
     CARD[c.id].sides.forEach((side, s) => {
-      if (!sideWorks(pl, c.id, s)) return;
-      const fx = side.fx;
+      if (!sideWorks(pl, c.id, s, state, c.u)) return;
       const a = { type: 'play', u: c.u, side: s };
-      if (fx.payAny) {
-        // pay with what is least wanted, take what is most wanted
-        const want = wantedRes(state, pl, 6, bias);
-        const order = [...new Set(want)];
-        const rest = RES.filter((r) => !order.includes(r));
-        const leastFirst = [...rest, ...order.reverse()];
-        const pool = { ...pl.pool }; const payRes = [];
-        for (const r of leastFirst) while (pool[r] > 0 && payRes.length < fx.payAny) { pool[r]--; payRes.push(r); }
-        const gain = wantedRes(state, { ...pl, pool }, fx.any, bias);
-        out.push({ ...a, payRes, res: gain });
-      } else if (fx.any) {
-        const w = wantedRes(state, pl, fx.any, bias);
-        out.push({ ...a, res: w });
-        if (fx.any > 1) out.push({ ...a, res: [w[0], w[0]] });
-      } else if (fx.gainResource) {
-        for (const r of RESOURCE_CARDS) if (state.supply[r] > 0) out.push({ ...a, pick: r });
-      } else if (fx.discardFor) {
-        out.push({ ...a, discard: cheapest(pl, fx.discardFor.n, c.u) });
-      } else out.push(a);
+      if (side.fx.replay) {
+        const tseen = new Set();
+        for (const t of replayTargets(pl, side.fx)) {
+          const key = t.c.id + ':' + t.s;
+          if (tseen.has(key)) continue;
+          tseen.add(key);
+          const tsd = CARD[t.c.id].sides[t.s];
+          const ch = sideWorks(pl, t.c.id, t.s, state, c.u) ? sideChoices(state, pl, tsd, c.u, bias) : [{}];
+          for (const o of ch) out.push({ ...a, target: t.c.u, ...o });
+        }
+        return;
+      }
+      for (const o of sideChoices(state, pl, side, c.u, bias)) out.push({ ...a, ...o });
     });
   }
   for (const d of CARDS) if (canBuy(state, pl, d.id)) out.push({ type: 'buy', id: d.id });
@@ -175,10 +244,13 @@ function quickPick(state, cands, bias, rnd) {
   for (const a of cands) {
     let v;
     if (a.type === 'endTurn') v = 0;
+    else if (a.type === 'resolve') v = 0;
     else if (a.type === 'buy') v = worth(state, pl, a.id, bias) * 0.9;
     else {
-      const fx = CARD[pl.hand.find((c) => c.u === a.u).id].sides[a.side].fx;
-      v = 0.4 + (fx.favor || 0) * 1.2 + (fx.draw || 0) * 0.5 + (fx.discardFor ? fx.discardFor.favor : 0)
+      const sd = CARD[pl.hand.find((c) => c.u === a.u).id].sides[a.side];
+      const fx = sd.fx;
+      if (sd.v !== undefined) v = 0.4 + sd.v * 1.2 - (fx.pay || fx.payAny ? 0.2 : 0);
+      else v = 0.4 + (fx.favor || 0) * 1.2 + (fx.draw || 0) * 0.5 + (fx.discardFor ? fx.discardFor.favor : 0)
         + (fx.gain ? 0.3 : 0) + (fx.any ? 0.3 : 0) + (fx.unlock ? 0.3 : 0) + (fx.gainResource ? 0.5 : 0) - (fx.pay ? 0.2 : 0);
       if (bias && bias.side) v += bias.side[CARD[pl.hand.find((c) => c.u === a.u).id].sides[a.side].name] || 0;
     }
@@ -194,6 +266,9 @@ function turnValue(before, after, bias) {
   const pb = before.players[me]; const pa = after.players[me];
   let v = pa.favor - pb.favor;
   for (const id of pa.bought.slice(pb.bought.length)) v += worth(before, pb, id, bias);
+  // removing a card is worth what the deck no longer has to carry; resources kept wait for next turn
+  for (const id of (pa.trashed || []).slice((pb.trashed || []).length)) v -= worth(before, pb, id, bias);
+  for (const n of Object.values(pa.saved || {})) v += n * RES_FAVOR * 0.9;
   // a style's favourite sides count a little in themselves
   if (bias && bias.side) for (const c of pa.play.slice(pb.play.length)) v += 0.5 * (bias.side[CARD[c.id].sides[c.side].name] || 0);
   return v;

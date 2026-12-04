@@ -48,8 +48,24 @@ export function rich(text) {
 const UNLOCK_ICON = { soldiers_knights: 'soldiers', towns_cities: 'town', church_cathedral: 'church' };
 const sideKey = (side) => side.name.toLowerCase().replace(/[^a-z]+/g, '');
 
+// Expansion halves: the original Dueling Dukes art, the name over it and the rule on a parchment chip.
+function artHalf(d, side) {
+  const fx = side.fx;
+  const name = side.short || side.name;
+  return h('div', { class: 'fh-in fh-art' },
+    h('div', { class: 'fa-art', style: `background-image:url(${ART_BASE}${side.art}.webp)` }),
+    h('div', { class: 'fa-shade' }),
+    h('div', { class: 'fh-name fa-name' + (name.length > 13 ? ' xlong' : name.length > 9 ? ' long' : '') }, name),
+    h('div', { class: 'fa-fx' }, rich(side.text),
+      fx.unlock && fx.unlock !== '*' ? h('span', { class: 'fa-unlock' }, ' Unlocks ', icon(UNLOCK_ICON[fx.unlock])) : null,
+    ));
+}
+// where the card art lives, from the page that shows the cards (flip/index.html, flip/print.html)
+export const ART_BASE = '../art/cards/';
+
 function halfContent(d, s) {
   const side = d.sides[s];
+  if (side.art) return artHalf(d, side);
   const fx = side.fx;
   const [main] = sideText(side);
   const twoLines = fx.discardFor || (fx.pay && Object.keys(fx.pay).length > 1);
@@ -77,7 +93,7 @@ export function flipFace(id, { size = '', cls = '', up = 0, count = null, onPick
     return el;
   };
   const cost = Object.entries(d.cost).map(([r, n]) => h('span', { class: 'amt' }, n > 1 ? String(n) : '', icon(r)));
-  const el = h('div', { class: `card fcard g-${d.group} ${size} ${cls}` + (up ? ' flipped' : ''), title: d.name, onclick, role: onclick ? 'button' : null, tabindex: onclick ? 0 : null },
+  const el = h('div', { class: `card fcard g-${d.group}${d.set ? ' set-' + d.set : ''} ${size} ${cls}` + (up ? ' flipped' : ''), title: d.name, onclick, role: onclick ? 'button' : null, tabindex: onclick ? 0 : null },
     h('div', { class: 'sp-face' },
       half(0), half(1),
       h('div', { class: 'sp-line', html: '<svg viewBox="0 0 96 144" preserveAspectRatio="none" aria-hidden="true"><line x1="96" y1="24" x2="0" y2="120" /></svg>' }),

@@ -12,6 +12,8 @@
 //   gainResource     put a Resource card from the supply into your hand
 //   discardFor {n, favor}  discard n other cards from your hand for that much Favor
 
+import { EXPANSION_CARDS } from './expansions.js';
+
 export const RES = ['gold', 'food', 'stone', 'ore', 'rm', 'lux'];
 export const RES_NAME = { gold: 'Gold', food: 'Food', stone: 'Stone', ore: 'Ore', rm: 'Raw Materials', lux: 'Luxuries' };
 
@@ -53,6 +55,8 @@ c('church_cathedral', 'victory', { stone: 1, lux: 1 }, [
   { name: 'Church', icon: 'church', fx: { draw: 3 } },
   { name: 'Cathedral', icon: 'cathedral', fx: { discardFor: { n: 2, favor: 2 } } }], { needs: 'acolyte_scholar', needsSide: 'Acolyte' });
 
+// expansion cards are known to the rules, but only in the supply if chosen for a game
+list.push(...EXPANSION_CARDS);
 export const CARDS = list;
 export const CARD = Object.fromEntries(list.map((x) => [x.id, x]));
 export const RESOURCE_CARDS = ['gold_food', 'stone_ore', 'rm_lux'];
@@ -60,9 +64,11 @@ export const PEOPLE_CARDS = ['acolyte_scholar', 'worker_artisan', 'noble_merchan
 export const VICTORY_CARDS = ['soldiers_knights', 'towns_cities', 'church_cathedral'];
 export const STARTING_DECK = [...RESOURCE_CARDS, ...RESOURCE_CARDS, ...PEOPLE_CARDS, ...PEOPLE_CARDS];
 
-export function supplyCounts(nPlayers) {
+export const EXPANSION_PILE = 10;
+export function supplyCounts(nPlayers, kingdom = []) {
   const more = nPlayers >= 3 ? 1.5 : 1;
   const out = {};
+  for (const id of kingdom) out[id] = Math.round(EXPANSION_PILE * more);
   for (const id of RESOURCE_CARDS) out[id] = Math.round(20 * more);
   for (const id of PEOPLE_CARDS) out[id] = Math.round(14 * more);
   for (const id of VICTORY_CARDS) out[id] = Math.round(12 * more);
@@ -71,6 +77,7 @@ export function supplyCounts(nPlayers) {
 
 // Rules text for a side, with {icon} names.
 export function sideText(side) {
+  if (side.text) return [side.text];
   const f = side.fx;
   const parts = [];
   const amt = (o, sign) => Object.entries(o).map(([r, n]) => `${sign}${n} {${r}}`).join(' ');

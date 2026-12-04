@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flip Print Sheets</title>
+<link rel="stylesheet" href="../dominion/css/style.css">
+<link rel="stylesheet" href="css/flip.css">
+<link rel="stylesheet" href="css/print.css">
+<style id="page-size">@page { size: letter; margin: 0; }</style>
+</head>
+<body>
+<div class="toolbar">
+  <b>Print sheets</b>
+  <select id="sheet">
+    <option value="base">Base game cards</option>
+    <option value="numbers">Score cards (0 to 9)</option>
+    <option value="backs">Card backs only</option>
+  </select>
+  <select id="players"><option value="2">for 2 dukes</option><option value="4">for 3 or 4 dukes</option></select>
+  <select id="paper"><option value="letter">US Letter</option><option value="a4">A4</option></select>
+  <label><input type="checkbox" id="withBacks" checked> backs on alternate pages</label>
+  <button id="print">Print</button>
+  <span class="note" id="summary"></span>
+</div>
+<div class="sheets" id="sheets"></div>
+<script type="module">
+import { CARD, RESOURCE_CARDS, PEOPLE_CARDS, VICTORY_CARDS, STARTING_DECK, supplyCounts } from './js/cards.js';
+import { flipFace } from './js/faces.js';
+import { cardBack, numberFace, NUMBER_PAIRS } from './js/print.js';
+import { installSprite } from '../js/ui/icons.js';
+installSprite();
+
+const q = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id);
+for (const k of ['sheet', 'players', 'paper']) if (q.get(k)) $(k).value = q.get(k);
+if (q.get('backs') === '0') $('withBacks').checked = false;
+
+// What a full physical set needs: the supply plus a starting deck for every duke.
+function baseList(nPlayers) {
+  const counts = supplyCounts(nPlayers);
+  for (const id of STARTING_DECK) counts[id] += nPlayers;
+  const out = [];
+  for (const id of [...RESOURCE_CARDS, ...PEOPLE_CARDS, ...VICTORY_CARDS]) for (let i = 0; i < counts[id]; i++) out.push(id);
+  return { out, counts };
+}
+
+function cutMarks(grid) {
+  const marks = [];
+  const W = 58, H = 87;
+  for (let c = 0; c <= 3; c++) for (const top of [true, false]) {
+    const m = document.createElement('div'); m.className = 'cut v';
+    Object.assign(m.style, { left: `calc(${c * W}mm - .1mm)`, top: top ? '-8mm' : `calc(${3 * H}mm + 2mm)` }); marks.push(m);
+  }
+  for (let r = 0; r <= 3; r++) for (const left of [true, false]) {
+    const m = document.createElement('div'); m.className = 'cut hz';
+    Object.assign(m.style, { top: `calc(${r * H}mm - .1mm)`, left: left ? '-8mm' : `calc(${3 * W}mm + 2mm)` }); marks.push(m);
+  }
+  grid.append(...marks);
+}
+function sheet(items, label, mirror = false) {
+  const s = document.createElement('div'); s.className = 'sheet' + ($('paper').value === 'a4' ? ' a4' : '');
+  const g = document.createElement('div'); g.className = 'grid';
+  const slots = Array.from({ length: 9 }, () => { const d = document.createElement('div'); d.className = 'slot'; return d; });
+  items.forEach((el, i) => {
+    // a back sits behind its front when the page is turned over on its long edge
+    const k = mirror ? Math.floor(i / 3) * 3 + (2 - (i % 3)) : i;
+    if (el) slots[k].append(el);
+  });
+  g.append(...slots); cutMarks(g); s.append(g);
+  const l = document.createElement('div'); l.className = 'label'; l.textContent = label; s.append(l);
+  return s;
+}
+
+function render() {
+  const kind = $('sheet').value; const n = +$('players').value; const backs = $('withBacks').checked;
+  document.getElementById('page-size').textContent = `@page { size: ${$('paper').value === 'a4' ? 'A4' : 'letter'}; margin: 0; }`;
+  $('players').style.display = kind === 'base' ? '' : 'none';
+  const out = $('sheets'); out.replaceChildren();
+  let fronts = []; let summary = '';
+  if (kind === 'base') {
+    const { out: ids, counts } = baseList(n);
+    fronts = ids.map((id) => () => flipFace(id, { cls: 'print' }));
+    summary = `${ids.length} cards: ` + Object.entries(counts).map(([id, k]) => `${k} ${CARD[id].name}`).join(', ');
+  } else if (kind === 'numbers') {
+    fronts = NUMBER_PAIRS.map(([a, b]) => () => numberFace(a, b, { cls: 'print' }));
+    summary = 'Five score cards: 0/1, 2/3, 4/5, 6/7, 8/9. Print two sets per duke to show any score up to 39 (one card for the tens, one for the units).';
+  } else {
+    fronts = Array.from({ length: 9 }, () => () => cardBack('print'));
+    summary = 'Nine card backs.';
+  }
+  const pages = Math.ceil(fronts.length / 9);
+  for (let p = 0; p < pages; p++) {
+    const chunk = fronts.slice(p * 9, p * 9 + 9);
+    const name = kind === 'base' ? 'Base cards' : kind === 'numbers' ? 'Score cards' : 'Card backs';
+    out.append(sheet(chunk.map((f) => f()), `Dueling Dukes: Flip · ${name} · sheet ${p + 1} of ${pages}${kind !== 'backs' && backs ? ' · front' : ''} · cards 58 × 87 mm`));
+    if (backs && kind !== 'backs') out.append(sheet(chunk.map(() => cardBack('print')), `sheet ${p + 1} of ${pages} · back (print double-sided, flip on the long edge)`, true));
+  }
+  $('summary').textContent = `${summary} · ${pages * (backs && kind !== 'backs' ? 2 : 1)} pages`;
+}
+for (const id of ['sheet', 'players', 'paper', 'withBacks']) $(id).addEventListener('change', render);
+$('print').addEventListener('click', () => window.print());
+render();
+</script>
+</body>
+</html>

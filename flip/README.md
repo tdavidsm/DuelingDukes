@@ -7,6 +7,35 @@ is scored by what you play, and the first duke to the target ends the game.
 Play it at `…/DuelingDukes/flip/`. Two to four dukes on one device (solo against computer dukes, or
 pass-and-play). Every card is at `flip/gallery.html`. The full rules are in the game.
 
+## Expansion sets (4 December)
+
+The 41 cards from the brainstorm (`flip/ideas.html`) are in the game as six themed sets, in
+`js/expansions.js`. None is in a game unless chosen: on the title screen, **Expansion cards → Choose…**
+picks whole sets or single cards, and can deal 4–10 of the chosen ones at random for each game. Each card
+chosen adds a pile of 10 (15 with three or four dukes). The base game is unchanged: seeded games give the
+same result as before (`node flip/test/same-base.mjs`).
+
+| Set | New rules | Cards |
+| --- | --- | --- |
+| Guilds & Markets | none | Stone Quarry/Masons' Guild, Watermill/Windmill, Market Hall/Grand Bazaar, Caravanserai/Silk Road, Goldsmiths/Jewelers, Fertile Fields/Orchards, Sheep Pastures/Wool Trade, Beekeepers/Herbalists |
+| Scholars & Scribes | look, sift, dig back | Aqueduct/Bathhouse, Merchant Fleet/Harbor, Hermitage/Cathedral School, Royal Library/Scriptorium, Alchemist/Forge, Astronomer/Surveyors, Wandering Scholar/Academy |
+| Lean Times | remove, set aside | Great Hall/Royal Monument, Money Lenders/Banking House, Three Fields/Crop Rotation, Pilgrimage/Holy Relic, Priory/Abbey Brewery, Tithes/Indulgences, Court Favorite/Favor of the Court |
+| Pageantry | per card played | King's Highway/Toll Roads, Veteran Captains/War College, Tournament/Triumph, Crusade/Holy Order, Harvest Festival/Royal Feast, Wayside Shrines/Church Bells, Printing Press/Chroniclers, Tax Collectors/Golden Tribute, Minstrels/Troubadours |
+| Feuds | attacks, protection | Castle Keep/Town Walls, Border Raid/Mercenaries, Smugglers/Trade Embargo, Excommunication/Great Revival, Royal Wedding/Gift to the Queen, King's Peace/Protection |
+| Royal Works | replay, keep, discount, end-game Favor | Fortress/Royal Garrison, Forced March/Conscription, Warehouses/Market Day, Royal Architect/Master of Coin |
+
+Each side carries `v`, what the computer counts it as worth per play in Favor; these are first guesses to
+tune as the cards are played. Tests: `node flip/test/expansions-each.mjs` plays every side with every
+choice the computer tries; `node flip/test/expansions-sim.mjs [games] [sets]` plays computer games with
+random expansion cards and counts what gets bought and played.
+
+## Print sheets
+
+`flip/print.html` lays out cards 3 × 3 on Letter or A4 at 58 × 87 mm (2:3, so the cut stays at 45°), with
+cut marks and a card back on every other page, mirrored for long-edge duplex printing. It has the base
+cards (the full supply plus a starting deck per duke), the five score cards (0/1, 2/3, 4/5, 6/7, 8/9) and
+backs only. Ready-made PDFs and PNGs are in `flip/print/` (`node flip/test/print-assets.cjs` remakes them).
+
 ## Game records
 
 Every game is recorded on the device that plays it. The **Records** button downloads them as JSON; see

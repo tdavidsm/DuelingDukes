@@ -1,0 +1,48 @@
+/* Card back, score cards and print sheets for Dueling Dukes: Flip. */
+
+.card.fback { padding: 0; overflow: hidden; background: #14060a; display: block; }
+.card.fback svg { width: 100%; height: 100%; display: block; }
+
+/* score cards */
+.num-half { background: radial-gradient(circle at 28% 22%, color-mix(in srgb, var(--dc) 55%, #fff4dc), var(--dc) 48%, color-mix(in srgb, var(--dc) 55%, #000) 100%); }
+.num-digit { position: absolute; left: .35em; top: .15em; font-family: var(--display); font-weight: 700; font-size: 6.4em; line-height: 1;
+  color: #fff4dc; text-shadow: 0 .03em 0 rgba(0,0,0,.7), 0 0 .08em rgba(0,0,0,.6); }
+.num-seal { position: absolute; left: 5.9em; top: .7em; width: 2.4em; height: 2.4em; filter: drop-shadow(0 .1em .15em rgba(0,0,0,.5)); }
+.num-seal svg { width: 100%; height: 100%; display: block; }
+.num-small { position: absolute; left: .7em; top: 7.3em; font-family: var(--display); font-weight: 700; font-size: 1.1em; color: #fff4dc; opacity: .85;
+  text-shadow: 0 .05em 0 #000; }
+.num-banner { font-family: var(--display); letter-spacing: .12em; font-size: .9em; min-width: 6em; }
+
+/* print sheets: 3 x 3 cards of 58 x 87 mm (exactly 2:3, so the cut stays at 45 degrees) */
+.card.print { font-size: calc(58mm / 9.6); width: 58mm; height: 87mm; box-sizing: border-box; border-radius: 3mm; box-shadow: none; border: 0; }
+.card.print.fcard { box-shadow: inset 0 0 0 .16em rgba(0,0,0,.35); }
+@page { size: letter; margin: 0; }
+.sheets { display: flex; flex-direction: column; align-items: center; gap: 12mm; padding: 10mm 0; }
+.sheet { position: relative; width: 215.9mm; height: 279.4mm; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.sheet.a4 { width: 210mm; height: 297mm; }
+.sheet .grid { display: grid; grid-template-columns: repeat(3, 58mm); grid-template-rows: repeat(3, 87mm); gap: 0; position: relative; }
+.sheet .slot { width: 58mm; height: 87mm; display: flex; align-items: center; justify-content: center; }
+.sheet .label { position: absolute; bottom: 4mm; left: 0; right: 0; text-align: center; font: 8pt Georgia, serif; color: #888; }
+.cut { position: absolute; background: #999; }
+.cut.v { width: .2mm; height: 6mm; }
+.cut.hz { height: .2mm; width: 6mm; }
+@media print {
+  html, body { background: #fff !important; }
+  .sheets { padding: 0; gap: 0; }
+  .sheet { break-after: page; }
+  .toolbar { display: none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+.toolbar { position: sticky; top: 0; z-index: 10; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 16px;
+  background: #21160e; border-bottom: 1px solid #7a5a2c; color: #f4e9cd; font-family: var(--serif); }
+.toolbar select, .toolbar button { font: inherit; }
+.toolbar .note { opacity: .75; font-size: 13px; }
+/* the fine hatching on card halves turns into huge images in a PDF; leave it off on paper */
+.card.print .fh::before { display: none; }
+.card.print .fh-icon, .card.print .fh-fx .ico { filter: none; }
+/* blurred shadows also become images in a PDF: keep only sharp ones on paper */
+.card.print *, .card.print { box-shadow: none !important; }
+.card.print .fh-name, .card.print .fh-fx, .card.print .fh-unlock, .card.print .num-digit, .card.print .num-small { text-shadow: 0 .06em 0 rgba(0,0,0,.85); }
+.card.print .side-gold .fh-name, .card.print .side-gold .fh-fx, .card.print .side-stone .fh-name, .card.print .side-stone .fh-fx,
+.card.print .side-church .fh-name, .card.print .side-church .fh-fx { text-shadow: none; }
+.card.print .num-seal { filter: none; }

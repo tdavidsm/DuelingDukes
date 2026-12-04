@@ -3,7 +3,8 @@
 
 import { installSprite } from '../../js/ui/icons.js';
 import { CARD, CARDS, RES, RES_NAME, RESOURCE_CARDS, PEOPLE_CARDS, VICTORY_CARDS, HAND_SIZE } from './cards.js';
-import { newGame, apply, current, canBuy, canPay, sideWorks, ownedCards, STATE_VERSION, DEFAULT_TARGET } from './engine.js';
+import { newGame, apply, current, canBuy, canPay, sideWorks, ownedCards, replayTargets, gainable, STATE_VERSION, DEFAULT_TARGET } from './engine.js';
+import { SETS, EXPANSION_CARDS, EXPANSION_IDS } from './expansions.js';
 import { botAction, STYLES } from './bot.js';
 import { h, icon, rich, flipFace } from './faces.js';
 import { startRecord, noteMove, finishRecord, savedRecords, clearRecords, download, stamp } from './recorder.js';
@@ -20,7 +21,7 @@ let ui = freshUi();
 let prefs = loadPrefs();
 let botTimer = null;
 
-function freshUi() { return { viewer: 0, cover: null, discard: null, busy: false }; }
+function freshUi() { return { viewer: 0, cover: null, select: null, busy: false }; }
 function loadPrefs() { try { return { speed: 'normal', target: DEFAULT_TARGET, ...(JSON.parse(localStorage.getItem(PREF_KEY)) || {}) }; } catch { return { speed: 'normal', target: DEFAULT_TARGET }; } }
 function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* */ } }
 function saveGame() {
@@ -87,7 +88,22 @@ each one you play lets you buy one such card.</li>
 <p>When a duke ends a turn with at least the target Favor (${state ? state.target : DEFAULT_TARGET} in this game), finish the round so everyone has
 had the same number of turns. The most Favor wins; a tie is shared.</p>`;
 }
-function showRules() { modal('How to play Dueling Dukes: Flip', h('div', { class: 'rules', html: rulesHtml() }), { wide: true }); }
+// The expansion cards in this game, with their rules.
+function kingdomRules() {
+  const k = state && state.kingdom ? state.kingdom : [];
+  if (!k.length) return null;
+  return h('div', {},
+    h('h3', {}, 'Expansion cards in this game'),
+    h('p', {}, 'They cost what their banner shows; one with a person on its banner also needs that person played this turn, as for the Victory cards. ',
+      '“Remove” and “set aside” take a card out of your deck for good. An attack lasts until the end of each rival’s next turn, unless they are protected.'),
+    h('table', { class: 'chains' }, h('tr', {}, h('th', {}, 'Card'), h('th', {}, 'Set'), h('th', {}, 'One side'), h('th', {}, 'Other side')),
+      k.map((id) => {
+        const d = CARD[id];
+        return h('tr', {}, h('td', {}, d.name, d.needs ? h('div', { class: 'small muted' }, '+ ' + d.needsSide) : null), h('td', { class: 'small' }, SETS.find((x) => x.id === d.set).name),
+          d.sides.map((sd) => h('td', {}, h('b', {}, sd.name), ': ', rich(sd.text))));
+      })));
+}
+function showRules() { modal('How to play Dueling Dukes: Flip', h('div', { class: 'rules' }, h('div', { html: rulesHtml() }), kingdomRules()), { wide: true }); }
 
 // ------------------------------------------------------------------ title screen
 function showHome() {
@@ -127,17 +143,20 @@ function showHome() {
     h('p', { class: 'tagline' }, 'Every card has two sides, and you choose one when you play it. Play, buy and score Favor in any order; first to the target wins.'),
     h('label', { class: 'label' }, 'Dukes at the table'), list,
     h('div', { class: 'target-row' }, h('label', { class: 'label', style: { margin: 0 } }, 'Play to'), target),
+    h('div', { class: 'target-row kingdom-row' }, h('label', { class: 'label', style: { margin: 0 } }, 'Expansion cards'),
+      h('span', { class: 'kingdom-sum' }, kingdomSummary()),
+      h('button', { class: 'btn', onclick: () => showPicker(() => { prefs.seats = seats; showHome(); }) }, 'Choose…')),
     h('div', { class: 'home-actions' },
       h('button', { class: 'btn primary big', onclick: start }, 'Begin the game'),
       saved ? h('button', { class: 'btn big', onclick: () => resume(saved) }, `Resume your game (round ${saved.state.round})`) : null,
       h('button', { class: 'btn quiet', onclick: showRules }, 'Read the rules'),
       h('button', { class: 'btn quiet', onclick: showRecorder }, `Game records (${savedRecords().length})`)),
-    h('p', { class: 'fine' }, 'Two to four dukes on one device. ', h('a', { href: '../dominion/' }, 'Court & Coffers'), ' · ', h('a', { href: '../' }, 'the original board game'), '.'))));
+    h('p', { class: 'fine' }, 'Two to four dukes on one device. ', h('a', { href: 'print.html' }, 'Print sheets'), ' · ', h('a', { href: 'ideas.html' }, 'Card ideas'), ' · ', h('a', { href: '../dominion/' }, 'Court & Coffers'), ' · ', h('a', { href: '../' }, 'the original board game'), '.'))));
 }
 function localName() { try { return localStorage.getItem('duelingdukes.name') || ''; } catch { return ''; } }
 
 function startGame(seats) {
-  state = newGame({ target: prefs.target || DEFAULT_TARGET, players: seats.map((s, i) => ({ name: s.name, bot: s.bot, style: s.bot ? s.style || 'standard' : null, color: COLORS[i] })) });
+  state = newGame({ target: prefs.target || DEFAULT_TARGET, kingdom: prefs.kingdom || [], deal: prefs.deal || 0, players: seats.map((s, i) => ({ name: s.name, bot: s.bot, style: s.bot ? s.style || 'standard' : null, color: COLORS[i] })) });
   startRecord(state);
   ui = freshUi();
   const hs = humans();
@@ -203,56 +222,179 @@ function scheduleBot() {
 function stopBots() { if (botTimer) { clearTimeout(botTimer); botTimer = null; } }
 
 // Ask for whatever a side needs, then turn the card (if needed) and play it.
-function playSide(card, s, el) {
-  if (ui.busy) return;
+// Each question is a promise; closing a question's window leaves the card in hand.
+async function playSide(card, s, el) {
+  if (ui.busy || ui.select) return;
   const pl = current(state);
-  const fx = CARD[card.id].sides[s].fx;
+  const sd = CARD[card.id].sides[s];
   const go = (extra) => {
     ui.busy = true;
     if (s === 1 && el) el.classList.add('flipped');
     setTimeout(() => { ui.busy = false; if (act({ type: 'play', u: card.u, side: s, ...extra })) afterChange(); else render(); }, s === 1 && el ? 470 : 0);
   };
-  if (fx.pay && !canPay(pl.pool, fx.pay)) { toast(`You cannot pay for ${CARD[card.id].sides[s].name} now.`, 'bad'); return; }
-  if (fx.payAny) {
-    return chooseRes(fx.payAny, (payRes) => chooseRes(fx.any, (res) => go({ payRes, res }), 'Resources to take'), 'Resources to give up', { ...pl.pool });
+  if (!sideWorks(pl, card.id, s, state, card.u)) { toast(whyNot(pl, sd, card.u), 'bad'); return; }
+  let extra = {};
+  let ask = sd;
+  if (sd.fx.replay) {
+    const t = await pickPlayed(replayTargets(pl, sd.fx), sd);
+    if (!t) return;
+    extra.target = t.c.u;
+    ask = CARD[t.c.id].sides[t.s];
+    if (!sideWorks(pl, t.c.id, t.s, state, card.u)) return go(extra);
   }
-  if (fx.any) return chooseRes(fx.any, (res) => go({ res }));
-  if (fx.gainResource) return chooseResourceCard((pick) => go({ pick }));
-  if (fx.discardFor) {
-    if (pl.hand.length - 1 < fx.discardFor.n) { toast(`You need ${fx.discardFor.n} other cards in hand.`, 'bad'); return; }
-    ui.discard = { u: card.u, s, n: fx.discardFor.n, sel: new Set(), go };
-    render();
-    return;
-  }
-  go({});
+  const more = await askChoices(pl, ask, card, s);
+  if (more) go({ ...extra, ...more });
 }
 
-// Pick n resources; with `have`, only from what you hold (for paying).
-function chooseRes(n, done, title = 'Resources of your choice', have = null) {
-  const picked = [];
-  const left = have ? { ...have } : null;
-  const row = h('div', { class: 'picked-row' });
-  let close;
-  const btns = RES.map((r) => {
-    const b = h('button', { class: 'res-btn', title: RES_NAME[r] + (left ? ` (you have ${left[r]})` : ''), disabled: left && !left[r], onclick: () => {
-      if (left) { if (!left[r]) return; left[r]--; if (!left[r]) b.disabled = true; }
-      picked.push(r);
-      row.append(icon(r));
-      if (picked.length >= n) { close(); setTimeout(() => done(picked), 0); }
-    } }, icon(r));
-    return b;
+function whyNot(pl, sd, selfU) {
+  const fx = sd.fx;
+  if (pl.curse && pl.curse.embargo && (sd.name === 'Merchant' || sd.name === 'Town')) return `The embargo stops your ${sd.name}s this turn.`;
+  if ((fx.pay && !canPay(pl.pool, fx.pay)) || fx.payAny) return `You cannot pay for ${sd.name} now.`;
+  if (fx.discardFor) return `You need ${fx.discardFor.n} other cards in hand.`;
+  if (fx.trash) return `${sd.name} needs a ${fx.trash.group === 'resource' ? 'Resource card' : 'card'} in hand to remove.`;
+  if (fx.fromDiscard) return 'Your discard pile is empty.';
+  if (fx.replay) return 'There is no card in your played row it can play again.';
+  if (fx.gainCard) return 'There is none left to gain.';
+  void selfU;
+  return `${sd.name} can do nothing now.`;
+}
+
+// The choices of one side, asked one after another; null if a question was closed.
+async function askChoices(pl, sd, card, s) {
+  const fx = sd.fx;
+  const out = {};
+  if (fx.payAny) {
+    out.payRes = await askRes(fx.payAny, 'Resources to give up', { have: { ...pl.pool } });
+    if (!out.payRes) return null;
+  }
+  if (fx.any) {
+    out.res = await askRes(fx.any, fx.payAny ? 'Resources to take' : 'Resources of your choice', { same: fx.anySame });
+    if (!out.res) return null;
+  }
+  if (fx.gainResource) { out.pick = await new Promise((done) => chooseResourceCard(done)); if (!out.pick) return null; }
+  if (fx.gainCard) {
+    out.pick = await pickCard('Gain a card', 'Choose a card from the supply. It goes to your discard pile, free.', gainable(state, fx.gainCard).map((id) => ({ id, count: state.supply[id] })));
+    if (!out.pick) return null;
+  }
+  if (fx.fromDiscard) {
+    const u = await pickCard('Take a card back', 'Choose a card from your discard pile to take into your hand.', pl.discard.map((c) => ({ id: c.id, key: c.u })));
+    if (u == null) return null;
+    out.from = u;
+  }
+  if (fx.keep) {
+    out.keep = await askRes(fx.keep, 'Keep for your next turn', { have: { ...pl.pool }, fewer: true });
+    if (!out.keep) return null;
+  }
+  // choices from your hand (one per side): the hand row lets you pick the cards
+  const pickHand = (opts) => new Promise((done) => { ui.select = { u: card.u, s, sel: new Set(), done, ...opts }; render(); });
+  if (fx.discardFor) {
+    out.discard = await pickHand({ min: fx.discardFor.n, max: fx.discardFor.n, tell: `Choose ${fx.discardFor.n} other cards to discard`, btn: 'Discard for Favor' });
+    if (!out.discard) return null;
+  } else if (fx.trash) {
+    const t = fx.trash;
+    out.trash = await pickHand({
+      min: t.min || 0, max: t.n, ok: (c) => !t.group || CARD[c.id].group === t.group,
+      tell: `Choose ${t.min ? (t.min === t.n ? t.n : `${t.min} to ${t.n}`) : `up to ${t.n}`} ${t.group ? 'Resource card' : 'card'}${t.n > 1 ? 's' : ''} to remove from the game`, btn: 'Remove for good',
+    });
+    if (!out.trash) return null;
+  } else if (fx.cycle) {
+    out.cycle = await pickHand({ min: 0, max: 99, tell: 'Choose any other cards to discard; you draw as many', btn: 'Discard and draw' });
+    if (!out.cycle) return null;
+  }
+  return out;
+}
+
+// Pick n resources. have: only from what you hold (paying, keeping); same: all of one kind;
+// fewer: n is the most, with a Done button.
+function askRes(n, title, { have = null, same = false, fewer = false } = {}) {
+  return new Promise((done) => {
+    const picked = [];
+    const left = have ? { ...have } : null;
+    const row = h('div', { class: 'picked-row' });
+    let finished = false;
+    const finish = (v) => { if (finished) return; finished = true; close(); setTimeout(() => done(v), 0); };
+    const btns = RES.map((r) => {
+      const b = h('button', { class: 'res-btn', title: RES_NAME[r] + (left ? ` (you have ${left[r]})` : ''), disabled: left && !left[r], onclick: () => {
+        if (left) { if (!left[r]) return; left[r]--; if (!left[r]) b.disabled = true; }
+        if (same) { finish(Array.from({ length: n }, () => r)); return; }
+        picked.push(r);
+        row.append(icon(r));
+        if (picked.length >= n) finish(picked);
+      } }, icon(r));
+      return b;
+    });
+    const say = same ? `Choose one kind: you take ${n} of it.` : fewer ? `Choose up to ${n} of your resources.`
+      : have ? `Choose ${n} of your resources to give up.` : n > 1 ? `Choose ${n} resources (the same one twice is fine).` : 'Choose a resource.';
+    const body = h('div', {}, h('p', {}, say), h('div', { class: 'choice-grid' }, btns), row,
+      fewer ? h('div', { class: 'btns' }, h('button', { class: 'btn primary', onclick: () => finish(picked) }, 'Done')) : null);
+    const close = modal(title, body, { onClose: () => { if (!finished) { finished = true; done(null); } } });
   });
-  const body = h('div', {},
-    h('p', {}, have ? `Choose ${n} of your resources to give up.` : n > 1 ? `Choose ${n} resources (the same one twice is fine).` : 'Choose a resource.'),
-    h('div', { class: 'choice-grid' }, btns), row);
-  close = modal(title, body);
 }
 function chooseResourceCard(done) {
   let close;
+  let picked = false;
   const body = h('div', {}, h('p', {}, 'Take one into your hand:'),
-    h('div', { class: 'choice-grid' }, RESOURCE_CARDS.map((id) => flipFace(id, { size: 'md', count: state.supply[id], cls: state.supply[id] ? '' : 'gone', onclick: () => { if (state.supply[id]) { close(); done(id); } } }))));
-  close = modal('Take a Resource card', body);
+    h('div', { class: 'choice-grid' }, RESOURCE_CARDS.map((id) => flipFace(id, { size: 'md', count: state.supply[id], cls: state.supply[id] ? '' : 'gone', onclick: () => { if (state.supply[id]) { picked = true; close(); done(id); } } }))));
+  close = modal('Take a Resource card', body, { onClose: () => { if (!picked) done(null); } });
 }
+// Choose one of some cards (each {id, key?, count?, up?}); resolves to its key (or id), or null.
+function pickCard(title, say, items) {
+  return new Promise((done) => {
+    let picked = false;
+    const body = h('div', {}, h('p', {}, say),
+      h('div', { class: 'choice-grid' }, items.map((it) => flipFace(it.id, { size: 'sm', up: it.up || 0, count: it.count ?? null, onclick: () => { picked = true; close(); done(it.key ?? it.id); } }))));
+    const close = modal(title, body, { wide: items.length > 4, onClose: () => { if (!picked) done(null); } });
+  });
+}
+async function pickPlayed(targets, sd) {
+  const u = await pickCard(sd.name, sd.fx.replay.flip ? 'Choose a card you played this turn: it is played again with its other side.' : 'Choose a card you played this turn to play again.',
+    targets.map((t) => ({ id: t.c.id, key: t.c.u, up: t.s })));
+  return u == null ? null : targets.find((t) => t.c.u === u);
+}
+
+// The expansion cards in this game: choose sets and cards, and whether to deal a few at random.
+function showPicker(onDone) {
+  const chosen = new Set(prefs.kingdom || []);
+  let deal = prefs.deal || 0;
+  const body = h('div', { class: 'picker' });
+  const count = h('b', {});
+  const drawP = () => {
+    count.textContent = chosen.size ? `${chosen.size} chosen` : 'none chosen: the base game';
+    body.replaceChildren(
+      h('p', {}, 'Pick whole sets or single cards. Each one you choose adds a pile of 10 to the supply (15 with three or four dukes). ',
+        'To try a few at a time, deal some at random from the ones you chose.'),
+      h('div', { class: 'btns' },
+        h('button', { class: 'btn', onclick: () => { EXPANSION_IDS.forEach((id) => chosen.add(id)); drawP(); } }, 'All'),
+        h('button', { class: 'btn', onclick: () => { chosen.clear(); drawP(); } }, 'None'),
+        h('label', { class: 'deal' }, 'Use ',
+          h('select', { class: 'field sel small', onchange: (e) => { deal = +e.target.value; } },
+            [0, 4, 6, 8, 10].map((n) => h('option', { value: n, selected: deal === n }, n ? `${n} at random from them` : 'all of them'))))),
+      ...SETS.map((set) => {
+        const ids = EXPANSION_CARDS.filter((d) => d.set === set.id).map((d) => d.id);
+        const all = ids.every((id) => chosen.has(id));
+        const some = ids.some((id) => chosen.has(id));
+        return h('section', { class: 'pk-set set-' + set.id },
+          h('label', { class: 'pk-head' },
+            h('input', { type: 'checkbox', checked: all, onchange: () => { ids.forEach((id) => (all ? chosen.delete(id) : chosen.add(id))); drawP(); } }),
+            h('b', {}, set.name), h('span', { class: 'pk-rules' }, set.rules), some && !all ? h('span', { class: 'muted small' }, ` ${ids.filter((id) => chosen.has(id)).length} of ${ids.length}`) : null),
+          h('div', { class: 'muted small pk-blurb' }, set.blurb),
+          h('div', { class: 'pk-cards' }, ids.map((id) => h('div', { class: 'pk-card' + (chosen.has(id) ? ' on' : '') },
+            flipFace(id, { size: 'sm', onclick: () => { if (chosen.has(id)) chosen.delete(id); else chosen.add(id); drawP(); } }),
+            h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: chosen.has(id), onchange: () => { if (chosen.has(id)) chosen.delete(id); else chosen.add(id); drawP(); } }), ' ', CARD[id].name)))));
+      }),
+      h('div', { class: 'btns pk-foot' }, count, h('span', { class: 'spacer' }),
+        h('button', { class: 'btn primary', onclick: () => close() }, 'Done')));
+  };
+  drawP();
+  const close = modal('Expansion cards', body, { wide: true, onClose: () => { prefs.kingdom = [...chosen]; prefs.deal = deal; savePrefs(); onDone(); } });
+}
+const kingdomSummary = () => {
+  const k = prefs.kingdom || [];
+  if (!k.length) return 'None: the base game';
+  const sets = SETS.filter((set) => EXPANSION_CARDS.filter((d) => d.set === set.id).every((d) => k.includes(d.id))).map((set) => set.name);
+  const loose = EXPANSION_CARDS.filter((d) => k.includes(d.id) && !sets.includes(SETS.find((x) => x.id === d.set).name)).length;
+  return [...sets, loose ? `${loose} more card${loose > 1 ? 's' : ''}` : null].filter(Boolean).join(', ') + (prefs.deal && prefs.deal < k.length ? ` (${prefs.deal} dealt at random)` : '');
+};
 
 // ------------------------------------------------------------------ screen
 function render() {
@@ -296,7 +438,7 @@ function supplyEl(myTurn, viewer) {
         if (ok) { if (act({ type: 'buy', id })) afterChange(); return; }
         const d = CARD[id];
         if (!n) toast(`No ${d.name} left.`, 'bad');
-        else if (!canPay(viewer.pool, d.cost)) toast(`${d.name} costs ${Object.keys(d.cost).map((r) => RES_NAME[r]).join(' and ')}.`, 'bad');
+        else if (!canBuy(state, { ...viewer, unlock: { '*': 1 } }, id)) toast(`${d.name} costs ${Object.keys(d.cost).map((r) => RES_NAME[r]).join(' and ')}.`, 'bad');
         else toast(`${d.name} needs a ${d.needsSide} played this turn.`, 'bad');
       },
     });
@@ -305,7 +447,9 @@ function supplyEl(myTurn, viewer) {
     h('div', { class: 'sec-head' }, h('h3', {}, 'Supply'), h('span', { class: 'muted' }, 'Click a glowing card to buy it.')),
     h('div', { class: 'supply-grid' },
       [['Resources', RESOURCE_CARDS], ['People', PEOPLE_CARDS], ['Victory', VICTORY_CARDS]].map(([label, ids]) =>
-        h('div', { class: 'pile-group' }, h('div', { class: 'grp-label' }, label), h('div', { class: 'row' }, ids.map(pile))))));
+        h('div', { class: 'pile-group' }, h('div', { class: 'grp-label' }, label), h('div', { class: 'row' }, ids.map(pile))))),
+    state.kingdom && state.kingdom.length ? h('div', { class: 'pile-group expansion-group' }, h('div', { class: 'grp-label' }, 'Expansion'),
+      h('div', { class: 'row wrap' }, state.kingdom.map(pile))) : null);
 }
 
 function rivalsEl() {
@@ -314,6 +458,7 @@ function rivalsEl() {
       p.bot ? h('span', { class: 'muted small' }, p.style === 'citybuilder' ? ' (City builder)' : ' (computer)') : null, h('span', { class: 'spacer' }),
       h('span', { class: 'fp-chip', title: 'Favor' }, `${p.favor} / ${state.target}`)),
     h('div', { class: 'favor-bar' }, h('div', { style: { width: Math.min(100, 100 * p.favor / state.target) + '%' } })),
+    statusChips(p),
     h('div', { class: 'r-line muted small' }, `${ownedCards(p).length} cards · hand ${p.hand.length} · draw ${p.deck.length} · discard ${p.discard.length}`),
     i === state.turn && p.play.length ? h('div', { class: 'r-charters' }, p.play.map((c) => h('span', { class: 'mini-chip' }, CARD[c.id].sides[c.side].name))) : null)));
 }
@@ -325,33 +470,60 @@ function logEl() {
       l.who !== null ? h('b', {}, state.players[l.who].name + ' ') : null, rich(l.text)))));
 }
 
+function statusChips(p) {
+  const chips = [];
+  if (p.protected) chips.push(['Protected from attacks', 'good']);
+  if (p.curse && p.curse.embargo) chips.push(['Embargo: Merchants and Towns do nothing', 'bad']);
+  if (p.curse && p.curse.cathedral) chips.push([`Excommunicated: Cathedrals −${p.curse.cathedral} Favor`, 'bad']);
+  const saved = Object.entries(p.saved || {}).filter(([, n]) => n > 0);
+  if (saved.length) chips.push(['Kept for next turn: ' + saved.map(([r, n]) => `${n} ${RES_NAME[r]}`).join(', '), 'good']);
+  return chips.length ? h('div', { class: 'status-chips' }, chips.map(([t, k]) => h('span', { class: 'mini-chip ' + k }, t))) : null;
+}
+
 function playerArea(pl, myTurn) {
   const unlocks = Object.entries(pl.unlock).filter(([, n]) => n > 0);
+  const perks = [];
+  if (pl.discount > 0) perks.push(`Next buy costs ${pl.discount} less`);
+  for (const k of Object.keys(pl.free || {})) perks.push(`${k}s cost nothing`);
+  for (const [k, n] of Object.entries(pl.bonusDraw || {})) perks.push(`Each ${k} draws ${n} more`);
+  // a draw that asks for cards back is chosen from the hand, like a discard
+  if (myTurn && pl.pending && !ui.select) {
+    const p = pl.pending;
+    ui.select = {
+      u: null, sel: new Set(), min: p.n, max: p.n, pending: true,
+      tell: `${p.from}: choose ${p.n} card${p.n > 1 ? 's' : ''} to ${p.kind === 'discard' ? 'discard' : 'put back on top of your draw pile'}`,
+      btn: p.kind === 'discard' ? 'Discard' : 'Put back',
+      done: (uids) => { if (act({ type: 'resolve', uids })) afterChange(); else render(); },
+    };
+  }
   const bar = h('div', { class: 'action-bar' + (myTurn ? '' : ' waiting') });
   if (!myTurn) bar.append(state.ended ? '' : `Waiting for ${current(state).name}…`);
-  else if (ui.discard) {
-    const d = ui.discard;
-    bar.append(h('div', { class: 'tell' }, `Choose ${d.n} other cards to discard (${d.sel.size} chosen).`),
+  else if (ui.select) {
+    const d = ui.select;
+    const ready = d.sel.size >= d.min && d.sel.size <= d.max;
+    bar.append(h('div', { class: 'tell' }, `${d.tell} (${d.sel.size} chosen).`),
       h('div', { class: 'btns' },
-        h('button', { class: 'btn', onclick: () => { ui.discard = null; render(); } }, 'Cancel'),
-        h('button', { class: 'btn primary', disabled: d.sel.size !== d.n, onclick: () => { const go = d.go; const discard = [...d.sel]; ui.discard = null; go({ discard }); } }, `Discard for Favor`)));
+        d.pending ? null : h('button', { class: 'btn', onclick: () => { const done = d.done; ui.select = null; render(); done(null); } }, 'Cancel'),
+        h('button', { class: 'btn primary', disabled: !ready, onclick: () => { const done = d.done; const uids = [...d.sel]; ui.select = null; if (d.pending) done(uids); else { render(); done(uids); } } }, d.btn)));
   } else {
     bar.append(h('div', { class: 'tell', html: '<b>Your turn.</b> Click the half of a card you want to play, or a glowing supply card to buy it. Play and buy in any order.' }),
       h('div', { class: 'btns' }, h('button', { class: 'btn primary', onclick: () => { if (act({ type: 'endTurn' })) afterChange(); } }, 'End turn')));
   }
   const handCard = (c) => {
-    if (myTurn && ui.discard) {
-      if (c.u === ui.discard.u) return flipFace(c.id, { size: 'md', up: ui.discard.s, cls: 'choosing' });
-      const sel = ui.discard.sel.has(c.u);
-      const full = ui.discard.sel.size >= ui.discard.n;
-      return flipFace(c.id, { size: 'md', cls: sel ? 'pick chosen' : full ? '' : 'pick', onclick: () => {
-        if (sel) ui.discard.sel.delete(c.u); else if (ui.discard.sel.size < ui.discard.n) ui.discard.sel.add(c.u);
+    if (myTurn && ui.select) {
+      const d = ui.select;
+      if (c.u === d.u) return flipFace(c.id, { size: 'md', up: d.s, cls: 'choosing' });
+      const sel = d.sel.has(c.u);
+      const can = !d.ok || d.ok(c);
+      const full = d.sel.size >= d.max;
+      return flipFace(c.id, { size: 'md', cls: sel ? 'pick chosen' : full || !can ? '' : 'pick', onclick: () => {
+        if (sel) d.sel.delete(c.u); else if (can && d.sel.size < d.max) d.sel.add(c.u);
         render();
       } });
     }
     if (!myTurn) return flipFace(c.id, { size: 'md' });
     let el = null;
-    el = flipFace(c.id, { size: 'md', onPick: (s) => playSide(c, s, el), works: (s) => sideWorks(pl, c.id, s) || !!CARD[c.id].sides[s].fx.discardFor });
+    el = flipFace(c.id, { size: 'md', onPick: (s) => playSide(c, s, el), works: (s) => sideWorks(pl, c.id, s, state, c.u) || !!CARD[c.id].sides[s].fx.discardFor });
     return el;
   };
   return h('section', { class: 'you' + (myTurn ? ' my-turn' : '') },
@@ -359,7 +531,12 @@ function playerArea(pl, myTurn) {
       h('span', { class: 'dot', style: { background: pl.color } }), h('h3', {}, pl.name),
       h('span', { class: 'fp-chip' }, `${pl.favor} Favor`),
       h('div', { class: 'pool' }, RES.map((r) => h('span', { class: 'amt' + (pl.pool[r] ? '' : ' zero') }, icon(r), String(pl.pool[r])))),
-      unlocks.length ? h('div', { class: 'unlocks' }, unlocks.map(([id, n]) => h('span', { class: 'mini-chip', title: `You may buy ${n} ${CARD[id].name}` }, `May buy ${n} × ${CARD[id].name}`))) : null,
+      unlocks.length ? h('div', { class: 'unlocks' }, unlocks.map(([id, n]) => {
+        const what = id === '*' ? 'any card that needs a person' : CARD[id].name;
+        return h('span', { class: 'mini-chip', title: `You may buy ${n} ${what}` }, `May buy ${n} × ${what}`);
+      })) : null,
+      perks.length ? h('div', { class: 'unlocks' }, perks.map((t) => h('span', { class: 'mini-chip good' }, t))) : null,
+      statusChips(pl),
       h('div', { class: 'spacer' }),
       h('div', { class: 'muted small' }, `Draw pile ${pl.deck.length} · discard ${pl.discard.length} · ${ownedCards(pl).length} cards`)),
     bar,

@@ -1,6 +1,7 @@
 // Brainstorm: possible Flip cards drawn from the original Dueling Dukes deck.
 // Not part of the game. Each idea pairs two original cards on one split card.
 import { installSprite, svgUse } from '../../js/ui/icons.js';
+import { SETS, EXPANSION_CARDS } from '../js/expansions.js';
 
 // rule: '' = works with today's rules; otherwise the new rule it needs (see RULES below)
 // mock: show a mock-up with art
@@ -255,6 +256,15 @@ function mock(idea) {
 }
 
 installSprite();
+// the sets the cards were sorted into for the game (js/expansions.js)
+const setsEl = document.getElementById('sets');
+for (const set of SETS) {
+  const cards = EXPANSION_CARDS.filter((d) => d.set === set.id);
+  setsEl.append(h('div', { class: 'set-box' },
+    h('h3', {}, set.name, ' ', h('span', { class: 'tag' }, set.rules)),
+    h('p', { class: 'small' }, set.blurb),
+    h('ul', {}, cards.map((d) => h('li', {}, h('b', {}, d.sides[0].name), ' / ', h('b', {}, d.sides[1].name), d.needsSide ? h('span', { class: 'small' }, ' + ' + d.needsSide) : null)))));
+}
 const gal = document.getElementById('gallery');
 IDEAS.filter((i) => i.mock).forEach((i) => gal.append(mock(i)));
 

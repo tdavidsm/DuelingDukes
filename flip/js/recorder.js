@@ -19,7 +19,8 @@ export function startRecord(state) {
     seed: state.seed, target: state.target, handSize: state.handSize, botVersion: BOT_VERSION,
     players: state.players.map((p) => ({ name: p.name, bot: p.bot, style: p.style || null })),
     // the rules in force, so a record still makes sense after the cards change
-    rules: CARDS.map((d) => ({ id: d.id, cost: d.cost, needs: d.needs || null, sides: d.sides.map((s) => ({ name: s.name, fx: s.fx })) })),
+    kingdom: [...(state.kingdom || [])],
+    rules: CARDS.filter((d) => d.group !== 'expansion' || (state.kingdom || []).includes(d.id)).map((d) => ({ id: d.id, cost: d.cost, needs: d.needs || null, sides: d.sides.map((s) => ({ name: s.name, fx: s.fx })) })),
     moves: [],
   };
 }
@@ -43,8 +44,15 @@ export function noteMove(state, a) {
     if (a.res) move.res = a.res;
     if (a.payRes) move.payRes = a.payRes;
     if (a.pick) move.pick = a.pick;
-    if (a.discard) move.discarded = a.discard.map((u) => (pl.hand.find((c) => c.u === u) || {}).id);
+    const ids = (us) => us.map((u) => (pl.hand.find((c) => c.u === u) || {}).id);
+    if (a.discard) move.discarded = ids(a.discard);
+    if (a.trash) move.removed = ids(a.trash);
+    if (a.cycle) move.cycled = ids(a.cycle);
+    if (a.keep) move.keep = a.keep;
+    if (a.from != null) move.fromDiscard = (pl.discard.find((c) => c.u === a.from) || {}).id;
+    if (a.target != null) { const t = pl.play.find((c) => c.u === a.target); if (t) move.target = CARD[t.id].sides[t.side].name; }
   }
+  if (a.type === 'resolve') move.cards = (a.uids || []).map((u) => (pl.hand.find((c) => c.u === u) || {}).id);
   if (a.type === 'buy') move.card = a.id;
   state.rec.moves.push(move);
 }
