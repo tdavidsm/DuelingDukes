@@ -1,0 +1,58 @@
+:root {
+  --bg: #f4ecdb; --panel: #fffaf0; --ink: #2a1d10; --muted: #6b5a45; --line: #d9c7a3; --accent: #8e3a26;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1b150f; --panel: #261e16; --ink: #f1e6cf; --muted: #b8a68a; --line: #4a3b2a; --accent: #e08a6a; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Georgia, 'Times New Roman', serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 2.2rem; margin: 0.1em 0 0.3em; }
+h2 { font-size: 1.35rem; margin: 1.8em 0 0.5em; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.kicker { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; color: var(--accent); margin: 0; }
+.lede { max-width: 820px; font-size: 1.05rem; }
+.note, .small { color: var(--muted); }
+.small { font-size: 12.5px; }
+.ico { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -0.28em; }
+.ico svg { width: 100%; height: 100%; }
+.amt { display: inline-flex; align-items: center; gap: 1px; margin-right: 3px; font-weight: bold; }
+
+/* gallery */
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 22px 18px; }
+.mock { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.mock figcaption { text-align: center; font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.fam { color: #fff; font-size: 11px; padding: 0 7px; border-radius: 8px; letter-spacing: 0.03em; }
+.mc { position: relative; width: 210px; aspect-ratio: 2 / 3; border-radius: 13px; overflow: hidden; background: #241a10;
+  border: 5px solid var(--fam); box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+.mh { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% 16.667%, 0 83.333%); }
+.mh.b { transform: rotate(180deg); }
+.mh .art { position: absolute; left: 0; top: 0; width: 100%; height: 83.4%; background-size: cover; background-position: center 30%; }
+.mh .shade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(18,10,4,.8) 0, rgba(18,10,4,.25) 22%, rgba(18,10,4,0) 40%); }
+.mh .nm { position: absolute; left: 9px; top: 6px; right: 9px; color: #fff4dc; font-weight: bold; font-size: 15px; line-height: 1.15;
+  text-shadow: 0 1px 3px #000; }
+.mh .fx { position: absolute; left: 7px; top: 30px; max-width: 72%; background: rgba(251,243,222,.95); color: #2a1d10; border-radius: 6px;
+  padding: 3px 7px; font-size: 12px; line-height: 1.35; box-shadow: 0 1px 4px rgba(0,0,0,.35); border-left: 4px solid var(--fam); }
+.cut { position: absolute; left: 50%; top: 50%; width: 142%; height: 3px; background: #f3e2b8; transform: translate(-50%, -50%) rotate(-45deg);
+  box-shadow: 0 0 4px rgba(0,0,0,.6); }
+.banner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-45deg); background: #3b2614; color: #fbe9c2;
+  border: 2px solid #f3e2b8; border-radius: 14px; padding: 2px 10px; white-space: nowrap; font-size: 13px; display: flex; align-items: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.banner .needs { font-size: 11px; margin-left: 4px; padding-left: 6px; border-left: 1px solid #a8885a; }
+
+/* tables */
+.scroll { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; vertical-align: top; padding: 7px 9px; border-bottom: 1px solid var(--line); }
+th { position: sticky; top: 0; background: var(--panel); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+#ideas td:first-child { min-width: 190px; }
+#ideas td:nth-child(3), #ideas td:nth-child(4) { min-width: 170px; }
+#ideas td:nth-child(5) { min-width: 220px; }
+.nowrap { white-space: nowrap; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.tag { background: #f1d9a8; color: #5a3a10; border-radius: 6px; padding: 1px 6px; font-size: 12px; white-space: nowrap; }
+.ok { color: #3f7a2a; font-size: 12px; white-space: nowrap; }
+@media (prefers-color-scheme: dark) { .tag { background: #5a4220; color: #f6dfb0; } .ok { color: #8fcf6f; } }
+.tuning li { margin: 0.35em 0; max-width: 900px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.two h2 { margin-top: 1.8em; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } h1 { font-size: 1.7rem; } }

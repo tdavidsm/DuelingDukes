@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flip Card Ideas</title>
+<link rel="stylesheet" href="ideas/ideas.css">
+</head>
+<body>
+<main>
+  <header>
+    <p class="kicker">Dueling Dukes: Flip · brainstorm, not part of the game</p>
+    <h1>Possible new cards</h1>
+    <p class="lede"><span id="count"></span> split cards, each pairing two cards from the original Dueling Dukes deck,
+      retuned to Flip's numbers: two-resource costs, effects of one or two resources, and about one Favor per card played.
+      <span id="todays"></span> of them work with today's rules; the rest need one of the small new rules listed below.
+      The art is the original game's, cut on Flip's 45° line.</p>
+  </header>
+
+  <section>
+    <h2>Mock-ups</h2>
+    <p class="note">The top half reads one way, the bottom half the other, as on the real cards. Cost sits on the cut; “+ Noble” means
+      it needs that side played this turn, like Soldiers/Knights today.</p>
+    <div id="gallery" class="gallery"></div>
+  </section>
+
+  <section>
+    <h2>How I tuned them</h2>
+    <ul class="tuning">
+      <li><b>One side builds, one side scores.</b> As with today's cards, most pairs put a resource or draw effect against a Favor effect,
+        so every card is a choice.</li>
+      <li><b>About one Favor per card.</b> Artisan and Knights pay 1 resource for 1 Favor; City pays 2 for 2. Scorers here sit on the same line;
+        three-resource cards (Royal Monument, Royal Tournament, Printing Press) get a little more.</li>
+      <li><b>Other ways to win than Cathedrals.</b> Cathedrals make about 80% of the computer's Favor today. Ideas like Silk Road Charter,
+        Wool Trade, Mercenary Company and Grand Bazaar give each resource its own way to score, and Excommunication checks a Cathedral rush.</li>
+      <li><b>Lean-deck tools.</b> You win with a thin deck, so there are cards that remove cards (Priory, Three-Field System) and one-shots
+        that leave after use (Court Favorite, Money Lenders).</li>
+      <li><b>Long, action-packed turns.</b> Chroniclers, Hermitage and Royal Tournament pay off playing your whole hand.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>All the ideas</h2>
+    <div class="scroll">
+      <table id="ideas">
+        <thead><tr><th>Card</th><th>Cost</th><th>Top side</th><th>Bottom side</th><th>What it adds</th><th>Rules</th><th>Watch out</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>New rules some ideas need</h2>
+    <ul id="rules" class="tuning"></ul>
+  </section>
+
+  <section class="two">
+    <div>
+      <h2>Houses as starting powers</h2>
+      <p class="note">The original game's noble houses, one per duke, dealt at the start. Each bends the game a little toward its card family.</p>
+      <div class="scroll"><table id="houses"><thead><tr><th>House</th><th>Power</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div>
+      <h2>Titles</h2>
+      <p class="note">From the original Titles and Honors: shared goals; the first duke to reach one claims it.</p>
+      <div class="scroll"><table id="titles"><thead><tr><th>Title</th><th>Goal</th><th>Favor</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Where I'd start</h2>
+    <p>A first expansion of eight that needs only today's rules plus one new rule (“Set aside”), each giving a different
+      resource a way to score: <b>Stone Quarry / Masons' Guild</b>, <b>Caravanserai / Silk Road Charter</b>,
+      <b>Sheep Pastures / Wool Trade</b>, <b>Market Hall / Grand Bazaar</b>, <b>Watermill / Windmill</b>, <b>Hermitage / Cathedral School</b>,
+      <b>Royal Library / Scriptorium</b> and <b>Court Favorite / Favor of the Court</b>. Deal four of them into the supply each game, so
+      every game has a different set of paths.</p>
+  </section>
+</main>
+<script type="module" src="ideas/ideas.js"></script>
+</body>
+</html>
