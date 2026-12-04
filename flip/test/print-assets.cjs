@@ -37,6 +37,7 @@ const URL = 'http://localhost:8137/flip/print.html?';
   await pdf('sheet=base&players=2&paper=a4', 'flip-base-cards-2-dukes-a4.pdf', 'A4');
   await pdf('sheet=numbers&paper=a4', 'flip-score-cards-a4.pdf', 'A4');
   await pdf('sheet=sample&per=6', 'flip-base-test-sheet-6-up-letter.pdf', 'Letter');
+  await pdf('sheet=base&players=12&per=7', 'flip-base-set-12-each-7-up-letter.pdf', 'Letter');
 
   if (only) { await b.close(); return; }
   // single-card images at 600 dpi-ish (58 mm wide = 1370 px)

@@ -34,7 +34,7 @@ random expansion cards and counts what gets bought and played.
 `flip/print.html` lays out cards 3 × 3 on Letter or A4 at 58 × 87 mm (2:3, so the cut stays at 45°), with
 cut marks and a card back on every other page, mirrored for long-edge duplex printing. It has the base
 cards (the full supply plus a starting deck per duke), the five score cards (0/1, 2/3, 4/5, 6/7, 8/9) and
-backs only. Ready-made PDFs and PNGs are in `flip/print/` (`node flip/test/print-assets.cjs` remakes them).
+backs only. Options: 6 or 7 cards a page (the seventh lies sideways under the six) for printers that cannot print near the top edge, and a plain set of 12 of each card (enough for two dukes). Ready-made PDFs are in `flip/print/`, each page one 300 dpi picture so any printer can print it (`node flip/test/print-assets.cjs` remakes them).
 
 ## Game records
 

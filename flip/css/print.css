@@ -48,3 +48,6 @@
 .card.print .num-seal { filter: none; }
 /* 6 per page: the label goes right under the cards, well inside the printable area */
 .sheet.roomy .grid .label { position: absolute; top: calc(100% + 9mm); bottom: auto; left: 0; right: 0; }
+/* 7 per page: the seventh card lies sideways in a strip under the six */
+.sheet .slot.land { grid-column: 1 / -1; width: auto; height: 58mm; }
+.sheet .slot.land > .card { transform: rotate(90deg); flex: none; }

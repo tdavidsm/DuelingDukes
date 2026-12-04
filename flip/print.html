@@ -18,8 +18,8 @@
     <option value="sample">One test sheet of base cards</option>
     <option value="backs">Card backs only</option>
   </select>
-  <select id="players"><option value="2">for 2 dukes</option><option value="4">for 3 or 4 dukes</option></select>
-  <select id="per"><option value="9">9 per page</option><option value="6">6 per page (wide top and bottom margins)</option></select>
+  <select id="players"><option value="2">for 2 dukes (full supply)</option><option value="4">for 3 or 4 dukes (full supply)</option><option value="12">12 of each card (2 dukes)</option></select>
+  <select id="per"><option value="9">9 per page</option><option value="6">6 per page (wide top and bottom margins)</option><option value="7">7 per page (6 + 1 sideways; margins about 0.9 in)</option></select>
   <select id="paper"><option value="letter">US Letter</option><option value="a4">A4</option></select>
   <label><input type="checkbox" id="withBacks" checked> backs on alternate pages</label>
   <button id="print">Print</button>
@@ -39,7 +39,12 @@ for (const k of ['sheet', 'players', 'paper', 'per']) if (q.get(k)) $(k).value =
 if (q.get('backs') === '0') $('withBacks').checked = false;
 
 // What a full physical set needs: the supply plus a starting deck for every duke.
+// '12': a plain set of 12 of each card, enough for two dukes (their starting decks included).
 function baseList(nPlayers) {
+  if (String(nPlayers) === '12') {
+    const counts = Object.fromEntries([...RESOURCE_CARDS, ...PEOPLE_CARDS, ...VICTORY_CARDS].map((id) => [id, 12]));
+    return { out: Object.keys(counts).flatMap((id) => Array(12).fill(id)), counts };
+  }
   const counts = supplyCounts(nPlayers);
   for (const id of STARTING_DECK) counts[id] += nPlayers;
   const out = [];
@@ -47,16 +52,21 @@ function baseList(nPlayers) {
   return { out, counts };
 }
 
-function cutMarks(grid, rows) {
+// extra: a seventh card lying sideways under the rows (87 x 58 mm, centred). Cut the six off along
+// the line under them first, then the strip with the seventh card.
+function cutMarks(grid, rows, extra = false) {
   const marks = [];
   const W = 58, H = 87;
-  for (let c = 0; c <= 3; c++) for (const top of [true, false]) {
-    const m = document.createElement('div'); m.className = 'cut v';
-    Object.assign(m.style, { left: `calc(${c * W}mm - .1mm)`, top: top ? '-8mm' : `calc(${rows * H}mm + 2mm)` }); marks.push(m);
+  const add = (cls, left, top) => { const m = document.createElement('div'); m.className = 'cut ' + cls; Object.assign(m.style, { left, top }); marks.push(m); };
+  for (let c = 0; c <= 3; c++) {
+    add('v', `calc(${c * W}mm - .1mm)`, '-8mm');
+    if (!extra) add('v', `calc(${c * W}mm - .1mm)`, `calc(${rows * H}mm + 2mm)`);
   }
-  for (let r = 0; r <= rows; r++) for (const left of [true, false]) {
-    const m = document.createElement('div'); m.className = 'cut hz';
-    Object.assign(m.style, { top: `calc(${r * H}mm - .1mm)`, left: left ? '-8mm' : `calc(${3 * W}mm + 2mm)` }); marks.push(m);
+  for (let r = 0; r <= rows; r++) for (const left of [true, false]) add('hz', left ? '-8mm' : `calc(${3 * W}mm + 2mm)`, `calc(${r * H}mm - .1mm)`);
+  if (extra) {
+    const y = rows * H + W;
+    for (const left of [true, false]) add('hz', left ? '-8mm' : `calc(${3 * W}mm + 2mm)`, `calc(${y}mm - .1mm)`);
+    for (const x of [(3 * W - H) / 2, (3 * W + H) / 2]) add('v', `calc(${x}mm - .1mm)`, `calc(${y}mm + 2mm)`);
   }
   grid.append(...marks);
 }
@@ -64,17 +74,20 @@ function cutMarks(grid, rows) {
 // that cannot print near the edge; the label then sits just under the cards.
 const perPage = () => +$('per').value;
 function sheet(items, label, mirror = false) {
-  const rows = perPage() / 3;
+  const extra = perPage() === 7;
+  const rows = Math.floor(perPage() / 3);
   const s = document.createElement('div'); s.className = 'sheet' + ($('paper').value === 'a4' ? ' a4' : '') + (rows < 3 ? ' roomy' : '');
   const g = document.createElement('div'); g.className = 'grid';
-  g.style.gridTemplateRows = `repeat(${rows}, 87mm)`;
+  g.style.gridTemplateRows = `repeat(${rows}, 87mm)` + (extra ? ' 58mm' : '');
   const slots = Array.from({ length: rows * 3 }, () => { const d = document.createElement('div'); d.className = 'slot'; return d; });
+  if (extra) { const d = document.createElement('div'); d.className = 'slot land'; slots.push(d); }
   items.forEach((el, i) => {
     // a back sits behind its front when the page is turned over on its long edge
-    const k = mirror ? Math.floor(i / 3) * 3 + (2 - (i % 3)) : i;
+    // (the sideways seventh card is centred, so its back stays where it is)
+    const k = mirror && i < rows * 3 ? Math.floor(i / 3) * 3 + (2 - (i % 3)) : i;
     if (el) slots[k].append(el);
   });
-  g.append(...slots); cutMarks(g, rows); s.append(g);
+  g.append(...slots); cutMarks(g, rows, extra); s.append(g);
   const l = document.createElement('div'); l.className = 'label'; l.textContent = label; (rows < 3 ? g : s).append(l);
   return s;
 }
