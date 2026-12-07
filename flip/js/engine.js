@@ -207,12 +207,14 @@ function doPlay(state, pl, a) {
   // check the choices before changing anything (resources of `any` even for a side that does nothing, as before)
   if (fx.any && !works && (!Array.isArray(a.res) || a.res.length !== fx.any)) throw new Error(`Choose ${fx.any} resource${fx.any > 1 ? 's' : ''}.`);
   let target = null;
+  let targetWorks = false; // decided while the replaying card is still in hand, as when it was chosen
   if (works) {
     if (fx.replay) {
       target = replayTargets(pl, fx).find((t) => t.c.u === a.target);
       if (!target) throw new Error('Choose a card you played this turn.');
       const tsd = CARD[target.c.id].sides[target.s];
-      if (fxWorks(pl, tsd, state, card.u)) checkChoices(state, pl, tsd, a, card.u);
+      targetWorks = fxWorks(pl, tsd, state, card.u);
+      if (targetWorks) checkChoices(state, pl, tsd, a, card.u);
     } else checkChoices(state, pl, sd, a, card.u);
   }
   pl.hand.splice(i, 1);
@@ -226,7 +228,7 @@ function doPlay(state, pl, a) {
   if (target) {
     const tsd = CARD[target.c.id].sides[target.s];
     log(state, `played ${tsd.name} again.`, state.turn);
-    if (fxWorks(pl, tsd, state, card.u)) runFx(state, pl, tsd, a, card);
+    if (targetWorks) runFx(state, pl, tsd, a, card);
   } else runFx(state, pl, sd, a, card);
   if (fx.setAside) {
     const k = pl.play.findIndex((c) => c.u === card.u);
