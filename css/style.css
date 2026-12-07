@@ -275,6 +275,14 @@ h1, h2, h3, h4 { font-family: var(--display); letter-spacing: 0.04em; margin: 0;
 .cf-or { text-align: center; font-family: "Cinzel", var(--display); font-size: .6em; font-weight: 700; color: #8e2a22; letter-spacing: .1em; text-transform: uppercase; margin: .05em 0; }
 .cf-muted { opacity: .5; }
 .cf-flavor { margin: .1em 0 0; font-style: italic; font-size: .74em; color: #5b452c; text-align: center; line-height: 1.18; }
+/* The flavour line sits at the foot of the text panel, as low as it can go:
+   pushed down by any spare room, and into the panel's bottom margin. On cards
+   with a Favor seal or a counter badge in the bottom corners it narrows to
+   pass between them, if it can. (Sizes are in the flavour's own em: 1em = .74 of the panel's.) */
+.cf-body > .cf-flavor { margin-top: auto; margin-bottom: -1.3em; padding-top: .3em; }
+.card.has-fp .cf-body > .cf-flavor, .card.has-tokens .cf-body > .cf-flavor { margin-bottom: -2.4em; padding-left: 3.9em; padding-right: 3.9em; }
+/* A 'per' Favor ribbon is too wide to pass: there the line sits just above it, full width. */
+.card.has-fp:has(.cf-fp-per) .cf-body > .cf-flavor { margin-bottom: -.2em; padding-left: 0; padding-right: 0; }
 .cf-floated { position: absolute; z-index: 2; display: flex; flex-direction: column; gap: .25em; }
 .cf-floated > * { margin: 0; }
 .cf-backed { background: rgba(250,241,218,.9); padding: .25em .5em; border-radius: .4em; box-shadow: 0 .05em .35em rgba(0,0,0,.45), inset 0 0 0 .08em rgba(90,60,20,.4); }
