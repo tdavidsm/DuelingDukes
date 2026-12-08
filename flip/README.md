@@ -36,6 +36,19 @@ cut marks and a card back on every other page, mirrored for long-edge duplex pri
 cards (the full supply plus a starting deck per duke), the five score cards (0/1, 2/3, 4/5, 6/7, 8/9) and
 backs only. Options: 6 or 7 cards a page (the seventh lies sideways under the six) for printers that cannot print near the top edge, and a plain set of 12 of each card (enough for two dukes). Ready-made PDFs are in `flip/print/`, each page one 300 dpi picture so any printer can print it (`node flip/test/print-assets.cjs` remakes them).
 
+## Knights at −2 Ore, +2 Favor? (8 December, not adopted)
+
+Base game only, `node flip/test/victory-even.mjs [now|knights2] 40 80`: 80 games between two standard computers, and
+three specialist computers (each pushing Knights, City or Cathedral) playing each other 40 times per pairing, seats swapped.
+
+| Knights | Favor from (standard games) | Knights specialist | City specialist | Cathedral specialist |
+| --- | --- | --- | --- | --- |
+| −1 Ore: +1 Favor (now) | Cathedral 81%, Artisan 14%, City 3%, Knights 2% | 31% wins | 41% | 79% |
+| −2 Ore: +2 Favor | Cathedral 81%, Artisan 15%, City 3%, Knights 1% | 31% wins | 44% | 75% |
+
+No real change (40 games a pairing is about ±8%): Knights still score one Favor per Ore, and two Ore at once is harder to
+gather. Cathedral is the card that is out of line.
+
 ## Game records
 
 Every game is recorded on the device that plays it. The **Records** button downloads them as JSON; see

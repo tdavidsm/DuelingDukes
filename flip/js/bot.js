@@ -32,7 +32,10 @@ function perShow(id, avg) {
     case 'acolyte_scholar': return Math.max(avg + 0.15, (3 * avg - RES_FAVOR) * CAN_PAY);
     case 'worker_artisan': return Math.max(RES_FAVOR * 1.15 + 0.15, (1 - RES_FAVOR) * CAN_PAY);
     case 'noble_merchant': return 2 * RES_FAVOR * 0.8 + 0.1;
-    case 'soldiers_knights': return Math.max(2 * RES_FAVOR, (1 - RES_FAVOR) * CAN_PAY);
+    case 'soldiers_knights': {
+      const k = CARD.soldiers_knights.sides[1].fx; // read from the card, so a change to Knights is valued right
+      return Math.max(2 * RES_FAVOR, ((k.favor || 0) - sum(k.pay) * RES_FAVOR) * CAN_PAY);
+    }
     case 'towns_cities': return Math.max(RES_FAVOR * 1.2, (CITY_FAVOR - 2 * RES_FAVOR) * CAN_PAY);
     case 'church_cathedral': {
       const cath = CARD.church_cathedral.sides[1].fx.discardFor; // read from the card: it has changed before
