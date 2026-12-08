@@ -19,7 +19,7 @@ export function startRecord(state) {
     seed: state.seed, target: state.target, handSize: state.handSize, botVersion: BOT_VERSION,
     players: state.players.map((p) => ({ name: p.name, bot: p.bot, style: p.style || null })),
     // the rules in force, so a record still makes sense after the cards change
-    kingdom: [...(state.kingdom || [])],
+    kingdom: [...(state.kingdom || [])], experimental: [...(state.rules || [])],
     rules: CARDS.filter((d) => d.group !== 'expansion' || (state.kingdom || []).includes(d.id)).map((d) => ({ id: d.id, cost: d.cost, needs: d.needs || null, sides: d.sides.map((s) => ({ name: s.name, fx: s.fx })) })),
     moves: [],
   };

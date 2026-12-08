@@ -127,3 +127,10 @@
 .status-chips { display: flex; gap: 4px; flex-wrap: wrap; margin: 3px 0; }
 .mini-chip.good { background: rgba(60,138,75,.55); }
 .mini-chip.bad { background: rgba(162,59,46,.7); }
+
+/* experimental rules */
+.exp-picker .exp-rule { display: flex; gap: 10px; align-items: flex-start; padding: 9px 4px; border-top: 1px solid rgba(160,120,60,.35); cursor: pointer; opacity: .75; }
+.exp-picker .exp-rule.on { opacity: 1; }
+.exp-picker .exp-rule input { margin-top: 4px; }
+.exp-chip { background: rgba(123,79,186,.75); border: 0; color: inherit; cursor: pointer; font: inherit; font-size: 12px; }
+.rules .exp-box { border: 1px solid rgba(123,79,186,.8); border-radius: 8px; padding: 4px 14px; margin-bottom: 12px; background: rgba(123,79,186,.12); }

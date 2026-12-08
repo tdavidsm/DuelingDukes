@@ -36,6 +36,14 @@ cut marks and a card back on every other page, mirrored for long-edge duplex pri
 cards (the full supply plus a starting deck per duke), the five score cards (0/1, 2/3, 4/5, 6/7, 8/9) and
 backs only. Options: 6 or 7 cards a page (the seventh lies sideways under the six) for printers that cannot print near the top edge, and a plain set of 12 of each card (enough for two dukes). Ready-made PDFs are in `flip/print/`, each page one 300 dpi picture so any printer can print it (`node flip/test/print-assets.cjs` remakes them).
 
+## Experimental rules (8 December)
+
+Changes to the base cards to try out before adopting them, in `js/experimental.js`. On the title screen,
+**Experimental rules → Choose…** turns them on for the next game. The cards, the rules screen and the computer dukes
+all follow them; a resumed game keeps the rules it began with; records note them (`experimental`). Rules on the same
+card replace each other. To add one, add an entry there; `node flip/test/victory-even.mjs <ids joined with +>` tests
+any combination.
+
 ## Knights and Cathedral variants (8 December, tests only; rules unchanged)
 
 Base game only, `node flip/test/victory-even.mjs [now|knights2] 40 80`: 80 games between two standard computers, and

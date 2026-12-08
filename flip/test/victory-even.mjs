@@ -1,28 +1,26 @@
 // Are the three Victory cards about even? Base game only (no expansion cards).
-//   node flip/test/victory-even.mjs [now|knights2|knights1to2|cath3|knights1to2+cath3] [games per pairing] [plain games]
+//   node flip/test/victory-even.mjs [now | experimental rule ids joined with +, e.g. knights1to2+cath3] [games per pairing] [plain games]
 // 1. Plain games between two standard computer dukes: Favor from each Victory side, and how
 //    many of each Victory card get bought.
 // 2. Three specialists, each pushing one Victory card, play each other in both seats.
 //    If the cards are even, each specialist wins about half its games.
 import { newGame } from '../js/engine.js';
 import { botTurn, STYLES } from '../js/bot.js';
-import { CARD } from '../js/cards.js';
+import { CARD, setRules } from '../js/cards.js';
 
 const variant = process.argv[2] || 'now';
 const perPair = +(process.argv[3] || 20);
 const plain = +(process.argv[4] || 40);
 // variants, joined with + (e.g. knights1to2+cath3)
-for (const v of variant.split('+')) {
-  if (v === 'knights2') CARD.soldiers_knights.sides[1].fx = { pay: { ore: 2 }, favor: 2 };
-  if (v === 'knights1to2') CARD.soldiers_knights.sides[1].fx = { pay: { ore: 1 }, favor: 2 };
-  if (v === 'cath3') CARD.church_cathedral.sides[1].fx = { discardFor: { n: 3, favor: 2 } };
-}
+// (ids of js/experimental.js)
+const RULES = variant === 'now' ? [] : variant.split('+');
+setRules(RULES);
 const C = CARD.church_cathedral.sides[1].fx.discardFor;
 const K = CARD.soldiers_knights.sides[1].fx;
 console.log(`Knights: -${K.pay.ore} Ore, +${K.favor} Favor | Cathedral: discard ${C.n}, +${C.favor} Favor`);
 
 const play = (styles, seed) => {
-  const s = newGame({ seed, players: styles.map((st, i) => ({ name: 'P' + i, bot: true, style: st })) });
+  const s = newGame({ seed, rules: RULES, players: styles.map((st, i) => ({ name: 'P' + i, bot: true, style: st })) });
   while (!s.ended) botTurn(s, { rollouts: 3, bias: SPEC[s.players[s.turn].style].bias });
   return s;
 };
@@ -38,7 +36,7 @@ const VCARDS = ['soldiers_knights', 'towns_cities', 'church_cathedral'];
 // 1. plain games
 const by = {}; let total = 0; const bought = {}; let rounds = 0;
 for (let g = 0; g < plain; g++) {
-  const s = newGame({ seed: 9000 + g * 13, players: [{ name: 'A', bot: true, style: 'standard' }, { name: 'B', bot: true, style: 'standard' }] });
+  const s = newGame({ seed: 9000 + g * 13, rules: RULES, players: [{ name: 'A', bot: true, style: 'standard' }, { name: 'B', bot: true, style: 'standard' }] });
   const start = { ...s.supply };
   while (!s.ended) botTurn(s, { rollouts: 3, bias: STYLES.standard.bias });
   rounds += s.round;

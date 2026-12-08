@@ -13,6 +13,7 @@
 //   discardFor {n, favor}  discard n other cards from your hand for that much Favor
 
 import { EXPANSION_CARDS } from './expansions.js';
+import { EXPERIMENT, cleanRules } from './experimental.js';
 
 export const RES = ['gold', 'food', 'stone', 'ore', 'rm', 'lux'];
 export const RES_NAME = { gold: 'Gold', food: 'Food', stone: 'Stone', ore: 'Ore', rm: 'Raw Materials', lux: 'Luxuries' };
@@ -59,6 +60,18 @@ c('church_cathedral', 'victory', { stone: 1, lux: 1 }, [
 list.push(...EXPANSION_CARDS);
 export const CARDS = list;
 export const CARD = Object.fromEntries(list.map((x) => [x.id, x]));
+// Experimental rules (js/experimental.js) change base cards in place, for the game being played:
+// setRules([]) puts every card back as it is. The rules engine, the computer and the card faces
+// all read CARD, so they follow.
+const BASE_FX = list.filter((d) => d.group !== 'expansion').map((d) => [d, d.sides.map((sd) => JSON.stringify(sd.fx))]);
+let activeRules = [];
+export function setRules(ids) {
+  for (const [d, fxs] of BASE_FX) d.sides.forEach((sd, i) => { sd.fx = JSON.parse(fxs[i]); });
+  activeRules = cleanRules(ids);
+  for (const id of activeRules) { const r = EXPERIMENT[id]; CARD[r.card].sides[r.side].fx = JSON.parse(JSON.stringify(r.fx)); }
+  return activeRules;
+}
+export const rulesInForce = () => [...activeRules];
 export const RESOURCE_CARDS = ['gold_food', 'stone_ore', 'rm_lux'];
 export const PEOPLE_CARDS = ['acolyte_scholar', 'worker_artisan', 'noble_merchant'];
 export const VICTORY_CARDS = ['soldiers_knights', 'towns_cities', 'church_cathedral'];

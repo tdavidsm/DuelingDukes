@@ -4,7 +4,8 @@
 // from the supply, in any order, then end your turn. The first duke to reach the
 // Favor target triggers the last round; the most Favor wins.
 
-import { CARD, RES, HAND_SIZE, STARTING_DECK, RESOURCE_CARDS, supplyCounts } from './cards.js';
+import { CARD, RES, HAND_SIZE, STARTING_DECK, RESOURCE_CARDS, supplyCounts, setRules } from './cards.js';
+import { EXPERIMENT } from './experimental.js';
 
 export const STATE_VERSION = 1;
 export const DEFAULT_TARGET = 15;
@@ -25,10 +26,11 @@ export function shuffle(state, arr) {
 }
 const emptyPool = () => Object.fromEntries(RES.map((r) => [r, 0]));
 
-export function newGame({ players, seed = (Math.random() * 2 ** 31) | 0, target = DEFAULT_TARGET, handSize = HAND_SIZE, kingdom = [], deal = 0 }) {
+// rules: experimental rule ids (js/experimental.js); they stay in force until the next newGame or useRules.
+export function newGame({ players, seed = (Math.random() * 2 ** 31) | 0, target = DEFAULT_TARGET, handSize = HAND_SIZE, kingdom = [], deal = 0, rules = [] }) {
   const state = {
     v: STATE_VERSION, seed, rng: seed, nextUid: 1, round: 1, turn: 0, target, handSize,
-    finalRound: false, ended: false, log: [], supply: null, kingdom: [], players: [],
+    finalRound: false, ended: false, log: [], supply: null, kingdom: [], players: [], rules: setRules(rules),
   };
   // expansion cards: all those chosen, or `deal` of them at random
   let k = [...new Set(kingdom)].filter((id) => CARD[id] && CARD[id].group === 'expansion');
@@ -46,10 +48,13 @@ export function newGame({ players, seed = (Math.random() * 2 ** 31) | 0, target 
     draw(state, pl, handSize);
   }
   log(state, 'Round 1 begins.');
+  if (state.rules.length) log(state, `Experimental rules in this game: ${state.rules.map((id) => EXPERIMENT[id].text).join('; ')}.`);
   if (k.length) log(state, `Expansion cards in this game: ${k.map((id) => CARD[id].name).join(', ')}.`);
   return state;
 }
 
+// Put a saved game's experimental rules back in force (when resuming it).
+export const useRules = (state) => setRules(state.rules || []);
 export const current = (state) => state.players[state.turn];
 export const ownedCards = (pl) => [...pl.deck, ...pl.hand, ...pl.discard, ...pl.play];
 function log(state, text, who = null) {
@@ -407,7 +412,7 @@ function endGame(state) {
 export function clone(state) {
   return {
     ...state, log: [], supply: { ...state.supply },
-    kingdom: [...(state.kingdom || [])],
+    kingdom: [...(state.kingdom || [])], rules: [...(state.rules || [])],
     players: state.players.map((p) => ({
       ...p, deck: [...p.deck], hand: [...p.hand], discard: [...p.discard], play: [...p.play], aside: [...(p.aside || [])],
       pool: { ...p.pool }, unlock: { ...p.unlock }, bought: [...p.bought], favorBy: { ...(p.favorBy || {}) },

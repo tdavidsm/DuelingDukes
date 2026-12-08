@@ -3,8 +3,9 @@
 
 import { installSprite } from '../../js/ui/icons.js';
 import { CARD, CARDS, RES, RES_NAME, RESOURCE_CARDS, PEOPLE_CARDS, VICTORY_CARDS, HAND_SIZE } from './cards.js';
-import { newGame, apply, current, canBuy, canPay, sideWorks, ownedCards, replayTargets, gainable, STATE_VERSION, DEFAULT_TARGET } from './engine.js';
+import { newGame, useRules, apply, current, canBuy, canPay, sideWorks, ownedCards, replayTargets, gainable, STATE_VERSION, DEFAULT_TARGET } from './engine.js';
 import { SETS, EXPANSION_CARDS, EXPANSION_IDS } from './expansions.js';
+import { EXPERIMENTAL, EXPERIMENT, cleanRules } from './experimental.js';
 import { botAction, STYLES } from './bot.js';
 import { h, icon, rich, flipFace } from './faces.js';
 import { startRecord, noteMove, finishRecord, savedRecords, clearRecords, download, stamp } from './recorder.js';
@@ -103,7 +104,15 @@ function kingdomRules() {
           d.sides.map((sd) => h('td', {}, h('b', {}, sd.name), ': ', rich(sd.text))));
       })));
 }
-function showRules() { modal('How to play Dueling Dukes: Flip', h('div', { class: 'rules' }, h('div', { html: rulesHtml() }), kingdomRules()), { wide: true }); }
+// The experimental rules in this game (they replace what the card table below says).
+function experimentalRules() {
+  const r = state && state.rules ? state.rules : [];
+  if (!r.length) return null;
+  return h('div', { class: 'exp-box' }, h('h3', {}, 'Experimental rules in this game'),
+    h('p', {}, 'These replace the rules for those cards in the table below; the cards themselves show the new rule.'),
+    h('ul', {}, r.map((id) => h('li', {}, h('b', {}, EXPERIMENT[id].name), ': ', EXPERIMENT[id].text))));
+}
+function showRules() { modal('How to play Dueling Dukes: Flip', h('div', { class: 'rules' }, experimentalRules(), h('div', { html: rulesHtml() }), kingdomRules()), { wide: true }); }
 
 // ------------------------------------------------------------------ title screen
 function showHome() {
@@ -146,6 +155,9 @@ function showHome() {
     h('div', { class: 'target-row kingdom-row' }, h('label', { class: 'label', style: { margin: 0 } }, 'Expansion cards'),
       h('span', { class: 'kingdom-sum' }, kingdomSummary()),
       h('button', { class: 'btn', onclick: () => showPicker(() => { prefs.seats = seats; showHome(); }) }, 'Choose…')),
+    h('div', { class: 'target-row kingdom-row' }, h('label', { class: 'label', style: { margin: 0 } }, 'Experimental rules'),
+      h('span', { class: 'kingdom-sum' }, rulesSummary()),
+      h('button', { class: 'btn', onclick: () => showRulesPicker(() => { prefs.seats = seats; showHome(); }) }, 'Choose…')),
     h('div', { class: 'home-actions' },
       h('button', { class: 'btn primary big', onclick: start }, 'Begin the game'),
       saved ? h('button', { class: 'btn big', onclick: () => resume(saved) }, `Resume your game (round ${saved.state.round})`) : null,
@@ -156,7 +168,7 @@ function showHome() {
 function localName() { try { return localStorage.getItem('duelingdukes.name') || ''; } catch { return ''; } }
 
 function startGame(seats) {
-  state = newGame({ target: prefs.target || DEFAULT_TARGET, kingdom: prefs.kingdom || [], deal: prefs.deal || 0, players: seats.map((s, i) => ({ name: s.name, bot: s.bot, style: s.bot ? s.style || 'standard' : null, color: COLORS[i] })) });
+  state = newGame({ target: prefs.target || DEFAULT_TARGET, kingdom: prefs.kingdom || [], deal: prefs.deal || 0, rules: cleanRules(prefs.rules), players: seats.map((s, i) => ({ name: s.name, bot: s.bot, style: s.bot ? s.style || 'standard' : null, color: COLORS[i] })) });
   startRecord(state);
   ui = freshUi();
   const hs = humans();
@@ -166,6 +178,7 @@ function startGame(seats) {
 }
 function resume(saved) {
   state = saved.state;
+  useRules(state); // the saved game's experimental rules, not the ones chosen now
   ui = freshUi();
   ui.viewer = saved.viewer || 0;
   if (humans().length > 1 && !current(state).bot) ui.cover = state.turn;
@@ -388,6 +401,32 @@ function showPicker(onDone) {
   drawP();
   const close = modal('Expansion cards', body, { wide: true, onClose: () => { prefs.kingdom = [...chosen]; prefs.deal = deal; savePrefs(); onDone(); } });
 }
+// Experimental rules: changes to base cards to try in real games (js/experimental.js).
+function showRulesPicker(onDone) {
+  const chosen = new Set(cleanRules(prefs.rules));
+  const body = h('div', { class: 'picker exp-picker' });
+  const drawR = () => {
+    body.replaceChildren(
+      h('p', {}, 'Rule changes being tried out. They change the base cards for your next game (the cards and the rules screen show them), and the computer dukes play by them too. ',
+        'Rules on the same card replace each other. A game you resume keeps the rules it began with.'),
+      ...EXPERIMENTAL.map((r) => h('label', { class: 'exp-rule' + (chosen.has(r.id) ? ' on' : '') },
+        h('input', { type: 'checkbox', checked: chosen.has(r.id), onchange: () => {
+          if (chosen.has(r.id)) chosen.delete(r.id);
+          else { for (const o of EXPERIMENTAL) if (o.slot === r.slot) chosen.delete(o.id); chosen.add(r.id); }
+          drawR();
+        } }),
+        h('div', {}, h('b', {}, r.name), h('div', {}, r.text), h('div', { class: 'muted small' }, 'Computer tests: ' + r.tested)))),
+      h('div', { class: 'btns pk-foot' }, h('b', {}, chosen.size ? `${chosen.size} on` : 'none on: the rules as they are'), h('span', { class: 'spacer' }),
+        h('button', { class: 'btn', onclick: () => { chosen.clear(); drawR(); } }, 'None'),
+        h('button', { class: 'btn primary', onclick: () => close() }, 'Done')));
+  };
+  drawR();
+  const close = modal('Experimental rules', body, { onClose: () => { prefs.rules = cleanRules([...chosen]); savePrefs(); onDone(); } });
+}
+const rulesSummary = () => {
+  const r = cleanRules(prefs.rules);
+  return r.length ? r.map((id) => EXPERIMENT[id].name).join(', ') : 'None: the rules as they are';
+};
 const kingdomSummary = () => {
   const k = prefs.kingdom || [];
   if (!k.length) return 'None: the base game';
@@ -419,6 +458,7 @@ function topBar() {
     h('div', { class: 'round' }, `Round ${state.round}`, state.finalRound ? h('span', { class: 'final' }, ' · final round') : null),
     h('div', { class: 'turn' }, h('span', { class: 'dot', style: { background: me.color } }), state.ended ? 'The game is over' : me.name === 'You' ? 'Your turn' : `${me.name}’s turn`),
     h('div', { class: 'muted' }, `First to ${state.target} Favor`),
+    state.rules && state.rules.length ? h('button', { class: 'mini-chip exp-chip', title: state.rules.map((id) => EXPERIMENT[id].text).join('\n'), onclick: showRules }, 'Experimental rules') : null,
     h('div', { class: 'spacer' }),
     h('select', { class: 'field sel small', title: 'Computer speed', onchange: (e) => { prefs.speed = e.target.value; savePrefs(); scheduleBot(); } },
       Object.keys(DELAYS).map((k) => h('option', { value: k, selected: prefs.speed === k }, 'Speed: ' + k))),
