@@ -1,5 +1,5 @@
 // Are the three Victory cards about even? Base game only (no expansion cards).
-//   node flip/test/victory-even.mjs [now|knights2] [games per pairing] [plain games]
+//   node flip/test/victory-even.mjs [now|knights2|knights1to2|cath3|knights1to2+cath3] [games per pairing] [plain games]
 // 1. Plain games between two standard computer dukes: Favor from each Victory side, and how
 //    many of each Victory card get bought.
 // 2. Three specialists, each pushing one Victory card, play each other in both seats.
@@ -11,9 +11,15 @@ import { CARD } from '../js/cards.js';
 const variant = process.argv[2] || 'now';
 const perPair = +(process.argv[3] || 20);
 const plain = +(process.argv[4] || 40);
-if (variant === 'knights2') CARD.soldiers_knights.sides[1].fx = { pay: { ore: 2 }, favor: 2 };
+// variants, joined with + (e.g. knights1to2+cath3)
+for (const v of variant.split('+')) {
+  if (v === 'knights2') CARD.soldiers_knights.sides[1].fx = { pay: { ore: 2 }, favor: 2 };
+  if (v === 'knights1to2') CARD.soldiers_knights.sides[1].fx = { pay: { ore: 1 }, favor: 2 };
+  if (v === 'cath3') CARD.church_cathedral.sides[1].fx = { discardFor: { n: 3, favor: 2 } };
+}
+const C = CARD.church_cathedral.sides[1].fx.discardFor;
 const K = CARD.soldiers_knights.sides[1].fx;
-console.log(`Knights: -${K.pay.ore} Ore, +${K.favor} Favor`);
+console.log(`Knights: -${K.pay.ore} Ore, +${K.favor} Favor | Cathedral: discard ${C.n}, +${C.favor} Favor`);
 
 const play = (styles, seed) => {
   const s = newGame({ seed, players: styles.map((st, i) => ({ name: 'P' + i, bot: true, style: st })) });

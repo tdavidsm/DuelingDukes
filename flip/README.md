@@ -36,7 +36,7 @@ cut marks and a card back on every other page, mirrored for long-edge duplex pri
 cards (the full supply plus a starting deck per duke), the five score cards (0/1, 2/3, 4/5, 6/7, 8/9) and
 backs only. Options: 6 or 7 cards a page (the seventh lies sideways under the six) for printers that cannot print near the top edge, and a plain set of 12 of each card (enough for two dukes). Ready-made PDFs are in `flip/print/`, each page one 300 dpi picture so any printer can print it (`node flip/test/print-assets.cjs` remakes them).
 
-## Knights at −2 Ore, +2 Favor? (8 December, not adopted)
+## Knights and Cathedral variants (8 December, tests only; rules unchanged)
 
 Base game only, `node flip/test/victory-even.mjs [now|knights2] 40 80`: 80 games between two standard computers, and
 three specialist computers (each pushing Knights, City or Cathedral) playing each other 40 times per pairing, seats swapped.
@@ -45,9 +45,13 @@ three specialist computers (each pushing Knights, City or Cathedral) playing eac
 | --- | --- | --- | --- | --- |
 | −1 Ore: +1 Favor (now) | Cathedral 81%, Artisan 14%, City 3%, Knights 2% | 31% wins | 41% | 79% |
 | −2 Ore: +2 Favor | Cathedral 81%, Artisan 15%, City 3%, Knights 1% | 31% wins | 44% | 75% |
+| −1 Ore: +2 Favor | Cathedral 68%, Knights 18%, Artisan 12%, City 3% | 48% wins | 36% | 66% |
+| Cathedral discard 3 for +2 (Knights as now) | Cathedral 75%, Artisan 16%, City 6%, Knights 3% | 35% wins | 41% | 74% |
+| **−1 Ore: +2 Favor, and Cathedral discard 3 for +2** | **Cathedral 59%, Knights 23%, Artisan 14%, City 4%** | **58% wins** | **28%** | **64%** |
 
-No real change (40 games a pairing is about ±8%): Knights still score one Favor per Ore, and two Ore at once is harder to
-gather. Cathedral is the card that is out of line.
+−2 Ore: +2 Favor changes nothing (40 games a pairing is about ±8%): Knights still score one Favor per Ore, and two Ore
+at once is harder to gather. −1 Ore: +2 Favor with the Cathedral at discard 3 brings Knights level with Cathedral (7.0
+rounds a game); City is then the weak one, though the computer has always played City poorly.
 
 ## Game records
 
