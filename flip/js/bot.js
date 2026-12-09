@@ -34,7 +34,8 @@ function perShow(id, avg) {
     case 'noble_merchant': return 2 * RES_FAVOR * 0.8 + 0.1;
     case 'soldiers_knights': {
       const k = CARD.soldiers_knights.sides[1].fx; // read from the card, so a change to Knights is valued right
-      return Math.max(2 * RES_FAVOR, ((k.favor || 0) - sum(k.pay) * RES_FAVOR) * CAN_PAY);
+      const fav = (k.favor || 0) + (k.per ? 1.5 * (k.per.favor || 0) : 0); // per Knights played: about 1.5 a time
+      return Math.max(2 * RES_FAVOR, (fav - sum(k.pay) * RES_FAVOR) * CAN_PAY);
     }
     case 'towns_cities': {
       // an experimental City worth more (or less) than +2 counts the difference in full
@@ -105,6 +106,12 @@ function worth(state, pl, id, bias) {
 
 // Computer styles. A style biases what the bot buys (card id -> multiplier), may cap its deck
 // size, and may favour sides when it plays out a turn (side name -> bonus).
+// Switches for the improvements of 9 December, so they can be measured one at a time.
+// next: also play out the computer's own next turn and count part of its Favor (NEXT_WEIGHT).
+// Experimental search ideas. All measured even with the plain computer over 150–200 games, so they stay off.
+export const SMART = { plans: false, drawFirst: false, next: false };
+export const NEXT_WEIGHT = { w: 0.5 };
+
 export const STYLES = {
   standard: { label: 'Computer', bias: { deckCap: 20 } },
   // learned from three games a person won 16-0, 21-1 and 15-2 (flip/records, 3 December 2026):
@@ -142,6 +149,40 @@ function wantedRes(state, pl, n, bias) {
   return Array.from({ length: n }, (_, i) => order[i % Math.max(1, Math.min(order.length, n))]);
 }
 
+// What resources could be for: each plan is a list of resources still missing to play a paid side of
+// a card in hand (a City needs Gold and Food), or to buy a card worth having. Like a person holding
+// a Merchant, the computer then tries trading for each plan and keeps what works best.
+function resourcePlans(state, pl, selfU, bias) {
+  const plans = [];
+  const missing = (cost) => {
+    const out = [];
+    for (const [r, k] of Object.entries(cost)) for (let i = 0; i < Math.max(0, k - pl.pool[r]); i++) out.push(r);
+    return out;
+  };
+  const seen = new Set();
+  for (const c of pl.hand) {
+    if (c.u === selfU || seen.has(c.id)) continue;
+    seen.add(c.id);
+    for (const sd of CARD[c.id].sides) if (sd.fx.pay) { const m = missing(sd.fx.pay); if (m.length) plans.push(m); }
+  }
+  const buys = CARDS.filter((d) => state.supply[d.id] > 0 && worth(state, pl, d.id, bias) > 0)
+    .sort((a, b) => worth(state, pl, b.id, bias) - worth(state, pl, a.id, bias)).slice(0, 3);
+  for (const d of buys) { const m = missing(d.cost); if (m.length) plans.push(m); }
+  return plans;
+}
+// Resources to give up: those no plan needs first (most of a kind first), then the least needed.
+function payFor(pool, n, keep) {
+  const left = { ...pool }; const out = [];
+  const need = {}; for (const r of keep) need[r] = (need[r] || 0) + 1;
+  while (out.length < n) {
+    const r = RES.filter((x) => left[x] > 0).sort((a, b) => ((need[a] || 0) - (need[b] || 0)) || (left[b] - left[a]))[0];
+    if (!r) break;
+    left[r]--; out.push(r);
+    if (need[r]) need[r]--;
+  }
+  return out.length === n ? out : null;
+}
+
 // Cards in hand least worth keeping (for discards).
 function cheapest(pl, k, except) {
   const val = (c) => (CARD[c.id].group === 'resource' ? 0 : CARD[c.id].group === 'people' ? 1 : 2) + (sideWorks(pl, c.id, 0) || sideWorks(pl, c.id, 1) ? 0.5 : 0);
@@ -164,12 +205,37 @@ function sideChoices(state, pl, sd, selfU, bias) {
     if (fx.any) {
       const gain = wantedRes(state, { ...pl, pool }, fx.any, bias);
       opts = [{ payRes, res: fx.anySame ? gain.map(() => gain[0]) : gain }];
+      // and a trade aimed at each plan: give up what the plan does not need, take what it lacks
+      if (!fx.anySame && SMART.plans) {
+        for (const plan of resourcePlans(state, pl, selfU, bias)) {
+          const pay = payFor(pl.pool, fx.payAny, plan);
+          if (!pay) continue;
+          const after = { ...pl.pool }; for (const r of pay) after[r]--;
+          const still = []; const have = { ...after };
+          for (const r of plan) { if (have[r] > 0) have[r]--; else still.push(r); }
+          const take = still.slice(0, fx.any);
+          const fill = wantedRes(state, { ...pl, pool: after }, fx.any, bias);
+          while (take.length < fx.any) take.push(fill[take.length] || fill[0]);
+          opts.push({ payRes: pay, res: take });
+        }
+      }
     } else opts = [{ payRes }];
   } else if (fx.any) {
     const w = wantedRes(state, pl, fx.any, bias);
     opts = fx.anySame ? [{ res: w.map(() => w[0]) }] : [{ res: w }];
     if (fx.any > 1 && !fx.anySame) opts.push({ res: w.map(() => w[0]) });
+    if (!fx.anySame && SMART.plans) {
+      for (const plan of resourcePlans(state, pl, selfU, bias)) {
+        const take = plan.slice(0, fx.any);
+        while (take.length < fx.any) take.push(w[take.length] || w[0]);
+        opts.push({ res: take });
+      }
+    }
   }
+  // the same trade can come from more than one plan
+  const key = (o) => JSON.stringify([(o.payRes || []).slice().sort(), (o.res || []).slice().sort()]);
+  const uniq = new Map(); for (const o of opts) if (!uniq.has(key(o))) uniq.set(key(o), o);
+  opts = [...uniq.values()].slice(0, 6);
   if (fx.gainResource) opts = cross(opts, RESOURCE_CARDS.filter((r) => state.supply[r] > 0).map((r) => ({ pick: r })));
   if (fx.discardFor) opts = cross(opts, [{ discard: cheapest(pl, fx.discardFor.n, selfU) }]);
   if (fx.trash) {
@@ -259,6 +325,13 @@ function quickPick(state, cands, bias, rnd) {
       if (sd.v !== undefined) v = 0.4 + sd.v * 1.2 - (fx.pay || fx.payAny ? 0.2 : 0);
       else v = 0.4 + (fx.favor || 0) * 1.2 + (fx.draw || 0) * 0.5 + (fx.discardFor ? fx.discardFor.favor : 0)
         + (fx.gain ? 0.3 : 0) + (fx.any ? 0.3 : 0) + (fx.unlock ? 0.3 : 0) + (fx.gainResource ? 0.5 : 0) - (fx.pay ? 0.2 : 0);
+      if (SMART.drawFirst) {
+        const left = pl.deck.length + pl.discard.length;
+        if (fx.draw && left > 0) v += 0.6 * Math.min(fx.draw, left); // more cards now means more to play this turn
+        // a Cathedral throws away cards: wait while there are still draws in hand to play
+        if (fx.discardFor && left > 0 && pl.hand.some((c) => c.u !== a.u && CARD[c.id].sides.some((x, i) => x.fx.draw && sideWorks(pl, c.id, i)))) v -= 1.5;
+        if (fx.per) v += 0.6; // a side that counts what was played: better later in the turn
+      }
       if (bias && bias.side) v += bias.side[CARD[pl.hand.find((c) => c.u === a.u).id].sides[a.side].name] || 0;
     }
     v += rnd() * 0.6;
@@ -281,6 +354,27 @@ function turnValue(before, after, bias) {
   return v;
 }
 
+// Play out the computer's own next turn from the end of this one (rivals' turns skipped) and return
+// the Favor it makes: what this turn leaves behind (cards bought, where the deck stands, resources
+// kept) shows up there. Never during the final round, which has no next turn.
+function nextTurnFavor(s, me, bias, rnd) {
+  if (s.ended || s.finalRound) return 0;
+  if (s.turn === me) {
+    if (current(s).pending) return 0;
+    apply(s, { type: 'endTurn' });
+    if (s.ended || s.finalRound) return 0;
+  }
+  s.turn = me;
+  shuffle(s, s.players[me].deck);
+  const f0 = s.players[me].favor;
+  for (let step = 0; step < 25 && !s.ended; step++) {
+    const b = quickPick(s, candidates(s, bias), bias, rnd);
+    if (b.type === 'endTurn') break;
+    apply(s, b);
+  }
+  return s.players[me].favor - f0;
+}
+
 function makeRnd(seed) {
   let s = seed | 0;
   return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), s | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -294,7 +388,7 @@ export function botAction(state, { rollouts = 8, bias = null } = {}) {
   let best = cands[cands.length - 1]; let bv = -Infinity;
   for (const a of cands) {
     let total = 0;
-    const n = a.type === 'endTurn' ? 1 : rollouts;
+    const n = a.type === 'endTurn' && !SMART.next ? 1 : rollouts;
     for (let k = 0; k < n; k++) {
       const s = clone(state);
       s.rng = (rnd() * 2 ** 31) | 0;
@@ -307,7 +401,9 @@ export function botAction(state, { rollouts = 8, bias = null } = {}) {
         if (b.type === 'endTurn') break;
         apply(s, b);
       }
-      total += turnValue(state, s, bias);
+      let v = turnValue(state, s, bias);
+      if (SMART.next && !s.ended) v += NEXT_WEIGHT.w * nextTurnFavor(s, state.turn, bias, rnd);
+      total += v;
     }
     const v = total / n;
     if (v > bv + 1e-9) { bv = v; best = a; }

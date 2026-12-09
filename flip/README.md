@@ -44,6 +44,29 @@ all follow them; a resumed game keeps the rules it began with; records note them
 card replace each other. To add one, add an entry there; `node flip/test/victory-even.mjs <ids joined with +>` tests
 any combination.
 
+New on 9 December: **Army of Knights** (Knights: −1 Ore → +1 Favor for each Knights played this turn, this one
+included, so a third Knights in a turn scores 3) and **Smaller Church** (Church draws 2 instead of 3). Neither is tested yet.
+
+## Trying to make the computer stronger (9 December)
+
+`node flip/test/bot-vs-bot.mjs <old js folder> [games] [rules] [sets]` plays a changed computer against a saved copy,
+seats swapped (`SEED`, `SMART`, `ROLLOUTS_NEW`, `BIAS_NEW` env vars vary the run). Two copies of the same computer win
+anywhere from 39% to 69% of 50-game runs, so only a large, repeated gap means anything.
+
+| Change | New computer wins |
+| --- | --- |
+| Merchant/Worker plans: trade toward what the cards in hand (City, Knights, Scholar, Artisan) or the best buys still lack, paying with what no plan needs | 50% over 200 games |
+| Look ahead one turn (play out my next turn from the reshuffled deck, half weight) | 44–52% |
+| Prefer drawing early (draws and per-card sides first while the deck has cards) | 27% (worse) |
+| Three times the rollouts (18 instead of 6) | 53% over 40 games |
+| Buy like the person in the records (more Church/Knights, fewer Merchants) | 35% base; 47% with Stronger Knights + Costlier Cathedral |
+
+None of these beats the plain computer, so all are switched off (`SMART` in `js/bot.js`) and the computer plays exactly
+as before. The computer's weakness is in its judgement of each turn (it scores a move by the Favor and card value it
+gets this turn, with a greedy finish), not in how far it searches: more search finds the same moves. Better play will
+need a different evaluation, such as one learned from games against people, before balance numbers from computer games
+can be trusted for close calls.
+
 ## Knights and Cathedral variants (8 December, tests only; rules unchanged)
 
 Base game only, `node flip/test/victory-even.mjs [now|knights2] 40 80`: 80 games between two standard computers, and

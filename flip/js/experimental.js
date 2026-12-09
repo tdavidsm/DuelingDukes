@@ -2,7 +2,7 @@
 // games before adopting them. Choose them on the title screen; a game keeps the ones it began
 // with (state.rules), and its record notes them.
 //
-// Each changes one side of one base card. Rules with the same `slot` change the same side,
+// Each changes one side of one base card (cardText: the rule as printed, when it is not a plain one). Rules with the same `slot` change the same side,
 // so only one of them can be on at a time. `tested` is what the computer tests found
 // (flip/README.md, `node flip/test/victory-even.mjs`).
 
@@ -18,6 +18,18 @@ export const EXPERIMENTAL = [
     name: 'Double Knights', text: 'Knights: −2 Ore → +2 Favor',
     fx: { pay: { ore: 2 }, favor: 2 },
     tested: 'No change from today (Knights-first computer still wins 31%).',
+  },
+  {
+    id: 'knightsArmy', slot: 'knights', card: 'soldiers_knights', side: 1,
+    name: 'Army of Knights', text: 'Knights: −1 Ore → +1 Favor for each Knights played this turn (this one included)',
+    fx: { pay: { ore: 1 }, per: { names: ['Knights'], favor: 1 } }, cardText: '−1 {ore} → +1 {fp} per Knights played',
+    tested: 'New: not tested yet.',
+  },
+  {
+    id: 'church2', slot: 'church', card: 'church_cathedral', side: 0,
+    name: 'Smaller Church', text: 'Church: draw 2 (instead of 3)',
+    fx: { draw: 2 },
+    tested: 'New: not tested yet.',
   },
   {
     id: 'cath3', slot: 'cathedral', card: 'church_cathedral', side: 1,

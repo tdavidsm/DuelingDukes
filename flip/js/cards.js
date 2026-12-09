@@ -66,9 +66,13 @@ export const CARD = Object.fromEntries(list.map((x) => [x.id, x]));
 const BASE_FX = list.filter((d) => d.group !== 'expansion').map((d) => [d, d.sides.map((sd) => JSON.stringify(sd.fx))]);
 let activeRules = [];
 export function setRules(ids) {
-  for (const [d, fxs] of BASE_FX) d.sides.forEach((sd, i) => { sd.fx = JSON.parse(fxs[i]); });
+  for (const [d, fxs] of BASE_FX) d.sides.forEach((sd, i) => { sd.fx = JSON.parse(fxs[i]); delete sd.text; });
   activeRules = cleanRules(ids);
-  for (const id of activeRules) { const r = EXPERIMENT[id]; CARD[r.card].sides[r.side].fx = JSON.parse(JSON.stringify(r.fx)); }
+  for (const id of activeRules) {
+    const r = EXPERIMENT[id]; const sd = CARD[r.card].sides[r.side];
+    sd.fx = JSON.parse(JSON.stringify(r.fx));
+    if (r.cardText) sd.text = r.cardText;
+  }
   return activeRules;
 }
 export const rulesInForce = () => [...activeRules];
