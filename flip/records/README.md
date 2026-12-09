@@ -8,6 +8,9 @@
   19:04 and 19:11, City +2 and Cathedral discard 3; from 19:25, City +2 and Cathedral discard 2. Everything from 18:30 on
   is against the City-builder computer.
 - Records with `"botVersion": "lean-2026-12-03"` are against the lean-deck computers; put them in `lean-computer/`.
+- `experimental/`: games played with experimental rules on (the record's `experimental` field). The first four
+  (8–9 December) are Stronger Knights + Costlier Cathedral, target 20, against the lean-deck computer: the person won
+  all four, 20-8, 20-14, 20-11 and 27-11, with 60% of their Favor from Knights.
 
 Records downloaded from Flip (**Records** button in the game, or **Download game record** at the end of a game) can be
 put here so Claude can study how you play:
