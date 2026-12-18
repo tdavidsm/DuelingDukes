@@ -1,5 +1,7 @@
 // Prints the card proof sheets (tools/proof-sheets.html) to PDF with Playwright.
 //   node tools/proof-sheets.mjs [out-folder] [--large] [--only changed] [--cards id,id] [--vector] [--dpi 300]
+//   node tools/proof-sheets.mjs [out-folder] --print --cards id,id [--back a|b|c]
+//     (--print: tools/print-cards.html, the chosen cards for card sleeves with their backs, to print-cards.pdf)
 // Serves the project folder itself on a free local port, so nothing else needs to be running.
 // Writes card-proofs.pdf (real card size, 9 a sheet) or card-proofs-large.pdf (4 a sheet).
 //
@@ -18,6 +20,8 @@ const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const bool = (name) => { const i = args.indexOf(name); if (i >= 0) args.splice(i, 1); return i >= 0; };
 const large = bool('--large');
+const printCards = bool('--print');
+const back = flag('--back');
 const vector = bool('--vector');
 const only = flag('--only');
 const cards = flag('--cards');
@@ -42,24 +46,27 @@ const port = server.address().port;
 const { chromium } = await import('playwright');
 const browser = await chromium.launch();
 // 96 CSS pixels to the inch: this scale makes each captured sheet `dpi` dots per inch.
-const page = await browser.newPage({ viewport: { width: 816, height: 1056 }, deviceScaleFactor: vector ? 1 : dpi / 96 });
+// Proof sheets are portrait US Letter; print-card sheets landscape.
+const [inW, inH] = printCards ? [11, 8.5] : [8.5, 11];
+const page = await browser.newPage({ viewport: { width: inW * 96, height: inH * 96 }, deviceScaleFactor: vector ? 1 : dpi / 96 });
 const q = new URLSearchParams({ size: large ? 'large' : 'actual' });
 if (only) q.set('only', only);
 if (cards) q.set('cards', cards);
+if (back) q.set('back', back);
 await page.emulateMedia({ media: 'print' });
-await page.goto(`http://127.0.0.1:${port}/tools/proof-sheets.html?${q}`);
+await page.goto(`http://127.0.0.1:${port}/tools/${printCards ? 'print-cards' : 'proof-sheets'}.html?${q}`);
 await page.waitForSelector('body[data-ready]', { timeout: 180000 });
-const cut = await page.evaluate(() => +document.body.dataset.cut);
-const pdfPath = resolve(outDir, large ? 'card-proofs-large.pdf' : 'card-proofs.pdf');
+const cut = await page.evaluate(() => +document.body.dataset.cut || 0);
+const pdfPath = resolve(outDir, printCards ? 'print-cards.pdf' : large ? 'card-proofs-large.pdf' : 'card-proofs.pdf');
 let pages;
 if (vector) {
-  await page.pdf({ path: pdfPath, format: 'Letter', printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
+  await page.pdf({ path: pdfPath, format: 'Letter', landscape: printCards, printBackground: true, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 } });
   pages = await page.evaluate(() => document.querySelectorAll('.sheet').length);
 } else {
   const sheets = await page.$$('.sheet');
   const jpegs = [];
   for (const s of sheets) jpegs.push(await s.screenshot({ type: 'jpeg', quality: 88 }));
-  await writeFile(pdfPath, imagePdf(jpegs, 612, 792));
+  await writeFile(pdfPath, imagePdf(jpegs, inW * 72, inH * 72));
   pages = jpegs.length;
 }
 await browser.close();

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print Cards</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  /* Printable cards for card sleeves: chosen cards at real size (2.5 × 3.5 in,
+     the size of a playing card), six to a landscape US Letter sheet with half an
+     inch of space around each and corner marks to cut to, then their backs on
+     sheets of their own.
+       ?cards=id,id,…   which cards (any number; six to a sheet)
+       ?back=a|b|c      which card back (see tools/card-back.js) */
+  @page { size: letter landscape; margin: 0; }
+  html, body { overflow: visible; height: auto; background: #fff; color: #1b140c; }
+  body { margin: 0; font-family: "EB Garamond", var(--serif); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sheet { width: 11in; height: 8.5in; box-sizing: border-box; position: relative; overflow: hidden; background: #fff;
+    display: flex; align-items: center; justify-content: center; page-break-after: always; break-after: page; }
+  .sheet:last-child { page-break-after: auto; break-after: auto; }
+  .grid { display: grid; grid-template-columns: repeat(3, 2.5in); grid-auto-rows: 3.5in; gap: 0.5in; }
+  .slot { position: relative; width: 2.5in; height: 3.5in; }
+  .slot .card { font-size: calc(2.5in / 17); box-shadow: none; }
+  .slot .card.back { width: 17em; height: 23.8em; }
+  /* Cut marks just off each corner, along the card's edges. */
+  .mark { position: absolute; background: #9a8a70; }
+  .mark.h { height: 0.5pt; width: 0.16in; }
+  .mark.v { width: 0.5pt; height: 0.16in; }
+  .foot { position: absolute; left: 0; right: 0; bottom: 0.28in; text-align: center; font-size: 8pt; color: #9a8a70; }
+  @media screen {
+    body { background: #6b5a45; padding: 20px 0; }
+    .sheet { margin: 0 auto 20px; box-shadow: 0 4px 18px rgba(0,0,0,.45); }
+    .bar { position: sticky; top: 0; z-index: 9; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; padding: 8px; background: #21160e; color: #f4e9cd; margin: -20px 0 20px; font-size: 14px; }
+    .bar a { color: #f3d68a; }
+    .bar a.on { color: #fff; font-weight: 700; text-decoration: none; }
+  }
+  @media print { .bar { display: none; } }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div id="root"></div>
+<script type="module">
+import { h } from '../js/ui/dom.js';
+import { cardEl, houseEl, loadArt } from '../js/ui/cardview.js';
+import { CARDS } from '../js/engine/cards.js';
+import { HOUSES } from '../js/engine/data.js';
+import { backSvg, BACK_STYLES } from './card-back.js';
+
+const params = new URLSearchParams(location.search);
+const back = BACK_STYLES[params.get('back')] ? params.get('back') : 'a';
+const known = new Set([...CARDS.map((c) => c.id), ...HOUSES.map((x) => x.id)]);
+const ids = (params.get('cards') || '').split(',').map((s) => s.trim()).filter((id) => known.has(id));
+const houses = new Set(HOUSES.map((x) => x.id));
+const PER = 6;
+await loadArt('../');
+
+const link = (k) => { const q = new URLSearchParams(params); q.set('back', k); return h('a', { href: '?' + q, class: k === back ? 'on' : '' }, `${k.toUpperCase()} ${BACK_STYLES[k]}`); };
+document.getElementById('bar').append(
+  h('b', {}, 'Dueling Dukes print cards'),
+  ids.length ? `${ids.length} card${ids.length === 1 ? '' : 's'}. Print on US Letter, landscape, at 100% (“Actual size”), with background graphics on.` : 'No cards chosen: add ?cards=id,id to the address.',
+  'Back:', ...Object.keys(BACK_STYLES).map(link),
+  h('button', { class: 'btn', onclick: () => print() }, 'Print'));
+
+// A card in its slot, with cut marks just off its four corners.
+const GAP = '0.06in';
+function slot(el) {
+  const marks = [];
+  for (const [y, top] of [['top', true], ['bottom', false]]) {
+    for (const x of ['left', 'right']) {
+      marks.push(h('div', { class: 'mark h', style: { [y]: 0, [x]: `calc(-0.16in - ${GAP})` } }));
+      marks.push(h('div', { class: 'mark v', style: { [x]: 0, [y]: `calc(-0.16in - ${GAP})` } }));
+    }
+  }
+  return h('div', { class: 'slot' }, el, ...marks);
+}
+
+const root = document.getElementById('root');
+const imgs = [];
+const sheets = [];
+for (let i = 0; i < ids.length; i += PER) sheets.push(ids.slice(i, i + PER));
+const n = sheets.length;
+sheets.forEach((group, s) => {
+  const fronts = group.map((id) => {
+    const el = houses.has(id) ? houseEl(id) : cardEl(id);
+    el.querySelectorAll('img').forEach((im) => { im.loading = 'eager'; imgs.push(im); });
+    return slot(el);
+  });
+  root.append(h('section', { class: 'sheet' }, h('div', { class: 'grid' }, fronts),
+    h('div', { class: 'foot' }, `Dueling Dukes · card fronts · sheet ${s + 1} of ${n}`)));
+  // The backs in mirror order, so they line up if printed double-sided (flip on the long edge).
+  const rows = [];
+  for (let r = 0; r < group.length; r += 3) rows.push(group.slice(r, r + 3));
+  const backs = rows.flatMap((row) => {
+    const cells = row.map(() => slot(h('div', { class: 'card back', html: backSvg(back) })));
+    while (cells.length < 3) cells.push(h('div'));
+    return cells.reverse();
+  });
+  root.append(h('section', { class: 'sheet' }, h('div', { class: 'grid' }, backs),
+    h('div', { class: 'foot' }, `Dueling Dukes · card backs · sheet ${s + 1} of ${n}`)));
+});
+
+await Promise.all(imgs.map((im) => (im.complete ? null : new Promise((r) => { im.onload = im.onerror = r; }))));
+// …and drawn: a picture still decoding when the sheet is captured prints as a blank panel.
+await Promise.all(imgs.map((im) => im.decode().catch(() => null)));
+await document.fonts.ready;
+await document.fonts.load('700 12px Cinzel');
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>
