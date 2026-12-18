@@ -1,6 +1,6 @@
 // Prints the card proof sheets (tools/proof-sheets.html) to PDF with Playwright.
 //   node tools/proof-sheets.mjs [out-folder] [--large] [--only changed] [--cards id,id] [--vector] [--dpi 300]
-//   node tools/proof-sheets.mjs [out-folder] --print --cards id,id [--back a|b|c]
+//   node tools/proof-sheets.mjs [out-folder] --print --cards id,id
 //     (--print: tools/print-cards.html, the chosen cards for card sleeves with their backs, to print-cards.pdf)
 // Serves the project folder itself on a free local port, so nothing else needs to be running.
 // Writes card-proofs.pdf (real card size, 9 a sheet) or card-proofs-large.pdf (4 a sheet).
@@ -21,7 +21,6 @@ const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? args.spli
 const bool = (name) => { const i = args.indexOf(name); if (i >= 0) args.splice(i, 1); return i >= 0; };
 const large = bool('--large');
 const printCards = bool('--print');
-const back = flag('--back');
 const vector = bool('--vector');
 const only = flag('--only');
 const cards = flag('--cards');
@@ -52,7 +51,6 @@ const page = await browser.newPage({ viewport: { width: inW * 96, height: inH * 
 const q = new URLSearchParams({ size: large ? 'large' : 'actual' });
 if (only) q.set('only', only);
 if (cards) q.set('cards', cards);
-if (back) q.set('back', back);
 await page.emulateMedia({ media: 'print' });
 await page.goto(`http://127.0.0.1:${port}/tools/${printCards ? 'print-cards' : 'proof-sheets'}.html?${q}`);
 await page.waitForSelector('body[data-ready]', { timeout: 180000 });

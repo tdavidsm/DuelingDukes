@@ -11,7 +11,7 @@
      inch of space around each and corner marks to cut to, then their backs on
      sheets of their own.
        ?cards=id,id,…   which cards (any number; six to a sheet)
-       ?back=a|b|c      which card back (see tools/card-back.js) */
+     The back is drawn by tools/card-back.js. */
   @page { size: letter landscape; margin: 0; }
   html, body { overflow: visible; height: auto; background: #fff; color: #1b140c; }
   body { margin: 0; font-family: "EB Garamond", var(--serif); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -45,21 +45,18 @@ import { h } from '../js/ui/dom.js';
 import { cardEl, houseEl, loadArt } from '../js/ui/cardview.js';
 import { CARDS } from '../js/engine/cards.js';
 import { HOUSES } from '../js/engine/data.js';
-import { backSvg, BACK_STYLES } from './card-back.js';
+import { BACK_SVG } from './card-back.js';
 
 const params = new URLSearchParams(location.search);
-const back = BACK_STYLES[params.get('back')] ? params.get('back') : 'a';
 const known = new Set([...CARDS.map((c) => c.id), ...HOUSES.map((x) => x.id)]);
 const ids = (params.get('cards') || '').split(',').map((s) => s.trim()).filter((id) => known.has(id));
 const houses = new Set(HOUSES.map((x) => x.id));
 const PER = 6;
 await loadArt('../');
 
-const link = (k) => { const q = new URLSearchParams(params); q.set('back', k); return h('a', { href: '?' + q, class: k === back ? 'on' : '' }, `${k.toUpperCase()} ${BACK_STYLES[k]}`); };
 document.getElementById('bar').append(
   h('b', {}, 'Dueling Dukes print cards'),
   ids.length ? `${ids.length} card${ids.length === 1 ? '' : 's'}. Print on US Letter, landscape, at 100% (“Actual size”), with background graphics on.` : 'No cards chosen: add ?cards=id,id to the address.',
-  'Back:', ...Object.keys(BACK_STYLES).map(link),
   h('button', { class: 'btn', onclick: () => print() }, 'Print'));
 
 // A card in its slot, with cut marks just off its four corners.
@@ -92,7 +89,7 @@ sheets.forEach((group, s) => {
   const rows = [];
   for (let r = 0; r < group.length; r += 3) rows.push(group.slice(r, r + 3));
   const backs = rows.flatMap((row) => {
-    const cells = row.map(() => slot(h('div', { class: 'card back', html: backSvg(back) })));
+    const cells = row.map(() => slot(h('div', { class: 'card back', html: BACK_SVG })));
     while (cells.length < 3) cells.push(h('div'));
     return cells.reverse();
   });
@@ -104,7 +101,6 @@ await Promise.all(imgs.map((im) => (im.complete ? null : new Promise((r) => { im
 // …and drawn: a picture still decoding when the sheet is captured prints as a blank panel.
 await Promise.all(imgs.map((im) => im.decode().catch(() => null)));
 await document.fonts.ready;
-await document.fonts.load('700 12px Cinzel');
 document.body.dataset.ready = '1';
 </script>
 </body>
